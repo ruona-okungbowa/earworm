@@ -41,7 +41,7 @@ module.exports = {
       comment:
         "Do As I Do logic and story run without the browser package, the ui package or React.",
       severity: "error",
-      from: { path: "^apps/do-as-i-do/src/(logic|story)/" },
+      from: { path: "^apps/(do-as-i-do|foley-booth)/src/(logic|story)/" },
       to: {
         path: [
           "^packages/(browser|ui)/",
@@ -54,8 +54,10 @@ module.exports = {
       comment:
         "Do As I Do runtime, logic and story never import its ui folder.",
       severity: "error",
-      from: { path: "^apps/do-as-i-do/src/(runtime|logic|story)/" },
-      to: { path: "^apps/do-as-i-do/src/ui/" },
+      from: {
+        path: "^apps/(do-as-i-do|foley-booth)/src/(runtime|logic|story)/",
+      },
+      to: { path: "^apps/(do-as-i-do|foley-booth)/src/ui/" },
     },
     {
       name: "apps-use-package-names",

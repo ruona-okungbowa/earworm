@@ -44,10 +44,20 @@ export default defineConfig({
       },
       {
         test: {
+          name: "foley-booth-logic",
+          include: ["tests/foley-booth/logic/**/*.test.ts"],
+          provide: { pbtRuns },
+          environment: "node",
+          testTimeout: 60_000,
+        },
+      },
+      {
+        test: {
           name: "browser",
           include: [
             "tests/browser/**/*.test.ts",
             "tests/do-as-i-do/integration/**/*.test.ts",
+            "tests/foley-booth/integration/**/*.test.ts",
           ],
           provide: { pbtRuns },
           browser: browser(),
@@ -63,6 +73,7 @@ export default defineConfig({
           include: [
             "tests/ui/**/*.test.{ts,tsx}",
             "tests/do-as-i-do/ui/**/*.test.{ts,tsx}",
+            "tests/foley-booth/ui/**/*.test.{ts,tsx}",
           ],
           provide: { pbtRuns },
           // A fake microphone and an auto-accepted permission prompt, for the real Capture_Pipeline.
