@@ -1,0 +1,489 @@
+{
+  "pbtResults": {
+    "2.1 Write the failing tests for timing, layer store and plan": {
+      "status": "passed",
+      "lastRunTimestamp": 1796070462060
+    },
+    "7.1 Write the failing cue tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1796070511783
+    },
+    "3.1 Write the failing tests for scene and story data": {
+      "status": "passed",
+      "lastRunTimestamp": 1796070549413
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `apps/foley-booth/` skeleton": [
+      {
+        "executionId": "ef8f1cee-bb60-4257-b625-400eaba116c1",
+        "chatSessionId": "sess_e6c7db23-b0d4-47df-9798-a1a7a82f9b4c",
+        "timestamp": 1795911219540
+      },
+      {
+        "executionId": "ef8f1cee-bb60-4257-b625-400eaba116c1",
+        "chatSessionId": "sess_e6c7db23-b0d4-47df-9798-a1a7a82f9b4c",
+        "timestamp": 1795911290470
+      }
+    ],
+    "1.2 Add the Vitest project and widen the boundary rules": [
+      {
+        "executionId": "d4b2a66a-dbc7-4c3d-9300-0c45c5199604",
+        "chatSessionId": "sess_cce60f91-85b7-49cb-bfd2-00858afb1915",
+        "timestamp": 1795911377975
+      },
+      {
+        "executionId": "d4b2a66a-dbc7-4c3d-9300-0c45c5199604",
+        "chatSessionId": "sess_cce60f91-85b7-49cb-bfd2-00858afb1915",
+        "timestamp": 1795911533858
+      }
+    ],
+    "1.3 Write `.kiro/steering/foley-booth.md`": [
+      {
+        "executionId": "d4b2a66a-dbc7-4c3d-9300-0c45c5199604",
+        "chatSessionId": "sess_cce60f91-85b7-49cb-bfd2-00858afb1915",
+        "timestamp": 1795911378377
+      },
+      {
+        "executionId": "d4b2a66a-dbc7-4c3d-9300-0c45c5199604",
+        "chatSessionId": "sess_cce60f91-85b7-49cb-bfd2-00858afb1915",
+        "timestamp": 1795911534531
+      }
+    ],
+    "1. Scaffold the app and wire the repo (about 20 min)": [
+      {
+        "executionId": "d4b2a66a-dbc7-4c3d-9300-0c45c5199604",
+        "chatSessionId": "sess_cce60f91-85b7-49cb-bfd2-00858afb1915",
+        "timestamp": 1795911535094
+      }
+    ],
+    "2.2 Implement `src/logic/`": [
+      {
+        "executionId": "1824f21e-862b-4d5d-96bd-3cbc3c2f7b1d",
+        "chatSessionId": "sess_29ae4d3b-504f-4c3a-8ac5-450d4b69ff42",
+        "timestamp": 1795911889195
+      },
+      {
+        "executionId": "9ad2030f-80a2-43ed-993b-0eb082f8ecc1",
+        "chatSessionId": "sess_dbae6c73-9af7-4dd0-850f-13f4aaa0d3bf",
+        "timestamp": 1796067708707
+      },
+      {
+        "executionId": "9ad2030f-80a2-43ed-993b-0eb082f8ecc1",
+        "chatSessionId": "sess_dbae6c73-9af7-4dd0-850f-13f4aaa0d3bf",
+        "timestamp": 1796067816199
+      }
+    ],
+    "2. Pure logic core, tests first (about 40 min)": [
+      {
+        "executionId": "9ad2030f-80a2-43ed-993b-0eb082f8ecc1",
+        "chatSessionId": "sess_dbae6c73-9af7-4dd0-850f-13f4aaa0d3bf",
+        "timestamp": 1796067816624
+      }
+    ],
+    "3.2 Implement the scene": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067825419
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067835932
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067959735
+      }
+    ],
+    "3.3 Implement voice and caption data": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067825921
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067963941
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068028805
+      }
+    ],
+    "4.1 Kit and voice interpreter in `src/runtime/`": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067826406
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068032246
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068105629
+      }
+    ],
+    "4.2 Booth state machine in `src/runtime/booth.ts`": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067826853
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068111731
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068181409
+      }
+    ],
+    "4.3 Minimal UI and entry point": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067827333
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068184164
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068261059
+      }
+    ],
+    "5.1 Add `spaceGuard` and stop handlers": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067827854
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068264623
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068306224
+      }
+    ],
+    "5.2 Add `stopAll()` and wire it into the booth and UI": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067828405
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068311704
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069015456
+      }
+    ],
+    "6.1 Build the setup screen": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067828846
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068312210
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069016856
+      }
+    ],
+    "6.2 Wire the mic path and the friendly fallback": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067829338
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069022606
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069579063
+      }
+    ],
+    "7.2 Implement `src/logic/cues.ts`": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067829831
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069583021
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069636183
+      }
+    ],
+    "7.3 Show captions, pulses and the count-in": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067830429
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069641612
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069700161
+      }
+    ],
+    "9.1 Finish keyboard and naming": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067830945
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069703885
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069754918
+      }
+    ],
+    "10.1 Add the Compare control": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067831430
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069758699
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069880624
+      }
+    ],
+    "12. Final checkpoint": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796067831918
+      },
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069885950
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070305942
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070312492
+      }
+    ],
+    "3. Scene and voice data, tests first (about 30 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068029589
+      }
+    ],
+    "4. Playable slice: record one layer in tap mode, replay it (about 60 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796068261840
+      }
+    ],
+    "5. Space guard, Esc and hidden-tab stop (about 30 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069016147
+      }
+    ],
+    "6. Microphone setup and tap fallback (about 35 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069579646
+      }
+    ],
+    "7. Captions and pulses (about 25 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069700755
+      }
+    ],
+    "9. Keyboard-only flow and accessibility (about 30 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069755523
+      }
+    ],
+    "10. Compare mode (SHOULD, built late) (about 15 min)": [
+      {
+        "executionId": "efd2c4a7-b014-49eb-aacf-9a9e6261e99b",
+        "chatSessionId": "sess_3cdd7cb6-5fa1-456e-aea1-b8bfd07d4fee",
+        "timestamp": 1796069881272
+      }
+    ],
+    "2.1 Write the failing tests for timing, layer store and plan": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070306673
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070317492
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070563382
+      }
+    ],
+    "3.1 Write the failing tests for scene and story data": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070307260
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070318128
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070563875
+      }
+    ],
+    "4.4 Write the end-to-end integration test with a fake kit": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070307787
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070570969
+      }
+    ],
+    "5.3 Write integration tests for stop and the Space guard": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070308298
+      }
+    ],
+    "6.3 Write UI tests for setup": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070308846
+      }
+    ],
+    "7.1 Write the failing cue tests": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070309347
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070318797
+      },
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070564533
+      }
+    ],
+    "8.1 Write the fixture test": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070309814
+      }
+    ],
+    "8.2 Write the privacy scan test": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070310484
+      }
+    ],
+    "9.2 Write the keyboard-only UI test": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070310889
+      }
+    ],
+    "10.2 Write the compare-mode property test": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070311384
+      }
+    ],
+    "11.1 Save and load a take": [
+      {
+        "executionId": "7ad616f8-de30-4c74-b674-1e88bbf7a388",
+        "chatSessionId": "sess_201b4e2d-dc16-4433-8547-aa18af604160",
+        "timestamp": 1796070311987
+      }
+    ]
+  }
+}
