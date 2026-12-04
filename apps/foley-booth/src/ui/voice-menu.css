@@ -1,0 +1,105 @@
+/* Add layer dialog and voice listbox (task 23.6). The extra class beats `.console [role="dialog"]`, which centres modal dialogs. */
+.console .fb-vm {
+  position: static;
+  transform: none;
+  box-sizing: border-box;
+  max-height: none;
+  overflow: visible;
+  padding: 4px 0 0;
+  background: var(--fb-selected);
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.fb-vm--add {
+  width: 300px;
+}
+.fb-vm--change {
+  width: 276px;
+}
+.fb-vm__anchor {
+  position: absolute;
+  z-index: 5;
+}
+.fb-vm__anchor--above {
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 6px;
+}
+.fb-vm__anchor--below {
+  top: 100%;
+  right: 0;
+}
+.fb-vm__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  margin-top: -4px;
+  padding: 0 10px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--fb-line);
+}
+.fb-vm__count {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 400;
+  color: var(--fb-muted);
+}
+.fb-vm__group {
+  padding: 6px 10px 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--fb-muted);
+}
+.fb-vm__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px;
+}
+.fb-vm__row:hover,
+.fb-vm__row--on {
+  background: var(--fb-line);
+}
+.console .fb-vm button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.console .fb-vm .fb-vm__preview {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fb-muted);
+}
+.console .fb-vm .fb-vm__choose {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.fb-vm__choose > span:first-child:not(.fb-vm__check) {
+  flex: 1;
+}
+.fb-vm__check {
+  flex: 0 0 12px;
+  color: var(--fb-primary);
+}
+.fb-vm__muted {
+  font-size: 11px;
+  color: var(--fb-muted);
+}
+.fb-vm__foot {
+  margin-top: 4px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--fb-muted);
+  border-top: 1px solid var(--fb-line);
+}

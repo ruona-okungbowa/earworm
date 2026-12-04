@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+/// <reference path="./css.d.ts" />
+
+import { useRef, useState, type ReactNode } from "react";
 import {
   canUseMic,
   createCalibrator,
@@ -12,16 +14,28 @@ import {
   type InputMode,
   type SetupKit,
 } from "../runtime/index.js";
+import "./start-dialog.css";
 
 export interface SetupProps {
   /** Runs inside the first button press, so the caller can create and resume the AudioContext. */
   onFirstPress(): SetupKit;
   /** Leaves setup. `message` is a friendly status line for the Booth. */
   onDone(mode: InputMode, message?: string): void;
+  /** Shown above the input cards while the input choice is open (the start dialog's title and Picture choice). */
+  lead?: ReactNode;
+  /** Shown below the input cards while the input choice is open. */
+  foot?: ReactNode;
 }
 
-export function Setup({ onFirstPress, onDone }: SetupProps) {
-  const [micPending, setMicPending] = useState(false);
+type Phase = "choose" | "ready" | "waiting" | "blocked" | "no-device" | "check";
+
+// Friendly, not errors (Req 4.4). The kit's `permission-denied` and `no-device` codes pick the text.
+const BLOCKED =
+  "Microphone blocked. Keyboard and touch work the same. Allow it later in site settings.";
+const NO_DEVICE = "No input device. Connect a microphone, or use Space or tap.";
+
+export function Setup({ onFirstPress, onDone, lead, foot }: SetupProps) {
+  const [phase, setPhase] = useState<Phase>("choose");
   const [check, setCheck] = useState<{
     tap: TapSource;
     calibrator: Calibrator;
@@ -40,14 +54,23 @@ export function Setup({ onFirstPress, onDone }: SetupProps) {
     onDone(mode, message);
   };
 
+  const cancel = () => {
+    check?.tap.stop();
+    void kit.current?.capture.stop().catch(() => undefined);
+    setCheck(null);
+    setPhase("choose");
+  };
+
   const cont = async () => {
     const k = kit.current;
     if (!k) return;
+    setPhase("waiting");
     try {
       if (!canUseMic()) throw new Error("no-mic");
       await k.capture.start();
-    } catch {
-      leave("tap", FRIENDLY_TAP); // denied, no device or unsupported: not an error
+    } catch (e) {
+      const code = (e as { code?: string } | null)?.code;
+      setPhase(code === "no-device" ? "no-device" : "blocked");
       return;
     }
     setCheck({
@@ -64,53 +87,128 @@ export function Setup({ onFirstPress, onDone }: SetupProps) {
         detectors: [],
       }),
     });
+    setPhase("check");
   };
+
+  const useTap = () => {
+    press();
+    leave("tap");
+  };
+
+  if (phase === "choose") {
+    return (
+      <section aria-label="Setup">
+        {lead}
+        <div className="fb-start__label">Input</div>
+        <div className="fb-start__cards">
+          <div className="fb-card">
+            <button
+              type="button"
+              autoFocus
+              aria-describedby="fb-in-mic"
+              onClick={() => {
+                press();
+                setPhase("ready"); // no browser prompt until Allow microphone
+              }}
+            >
+              Use microphone
+            </button>
+            <span id="fb-in-mic">Knock or tap on your desk</span>
+          </div>
+          <div className="fb-card">
+            <button type="button" aria-describedby="fb-in-tap" onClick={useTap}>
+              Use Space or tap
+            </button>
+            <span id="fb-in-tap">Space bar, click or tap</span>
+          </div>
+        </div>
+        {foot}
+      </section>
+    );
+  }
+
+  if (phase === "check" && check && kit.current) {
+    return (
+      <section aria-label="Input setup" className="fb-input">
+        <div className="fb-input__bar">
+          <span className="fb-start__label">Foley Booth</span>
+          <span>Input setup</span>
+          <button type="button" onClick={() => leave("tap")}>
+            Use Space or tap
+          </button>
+        </div>
+        <div className="fb-start__label">Microphone</div>
+        <MicCheck
+          capture={kit.current.capture}
+          tap={check.tap}
+          calibrator={check.calibrator}
+          store={kit.current.store}
+          onSourceChange={() => leave("tap")}
+        />
+        <p>
+          Listening only. Foley Booth detects sharp sounds and keeps the time of
+          each one. No audio is recorded, stored or sent.
+        </p>
+        <div className="fb-dialog__actions">
+          <button type="button" onClick={cancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="fb-primary"
+            onClick={() => leave("mic")}
+          >
+            Open session
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Setup">
-      {!micPending && (
-        <>
-          <button
-            type="button"
-            autoFocus
-            onClick={() => {
-              press();
-              setMicPending(true); // no browser prompt until Continue
-            }}
-          >
-            Use microphone
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              press();
-              leave("tap");
-            }}
-          >
-            Use Space or tap
-          </button>
-        </>
-      )}
-      {micPending && !check && (
+      {phase === "ready" && (
         <>
           <p>Sound is analysed on this device. Nothing is recorded or sent.</p>
-          <button type="button" autoFocus onClick={() => void cont()}>
-            Continue
-          </button>
+          <div className="fb-dialog__actions">
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              autoFocus
+              className="fb-primary"
+              onClick={() => void cont()}
+            >
+              Allow microphone
+            </button>
+          </div>
         </>
       )}
-      {check && kit.current && (
+      {phase === "waiting" && (
+        <div role="status">
+          <p>Waiting for browser</p>
+          <p>Choose Allow in the prompt by the address bar.</p>
+        </div>
+      )}
+      {(phase === "blocked" || phase === "no-device") && (
         <>
-          <MicCheck
-            capture={kit.current.capture}
-            tap={check.tap}
-            calibrator={check.calibrator}
-            store={kit.current.store}
-            onSourceChange={() => leave("tap")}
-          />
-          <button type="button" onClick={() => leave("mic")}>
-            Done
-          </button>
+          <p role="status">{phase === "blocked" ? BLOCKED : NO_DEVICE}</p>
+          <div className="fb-dialog__actions">
+            {phase === "no-device" && (
+              <button type="button" onClick={() => void cont()}>
+                Try again
+              </button>
+            )}
+            <button
+              type="button"
+              autoFocus
+              className="fb-primary"
+              onClick={() => leave("tap", FRIENDLY_TAP)}
+            >
+              Use Space or tap
+            </button>
+          </div>
         </>
       )}
     </section>

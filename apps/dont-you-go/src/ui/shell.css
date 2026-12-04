@@ -1,0 +1,207 @@
+.dyg-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1440px;
+  height: 810px;
+  overflow: hidden;
+  background: var(--bg);
+  transform-origin: center;
+}
+
+.dyg-stage__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dyg-stage__dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 6, 0.5);
+}
+
+.dyg-stage__ui {
+  position: absolute;
+  inset: 0;
+}
+
+/* Focus: 2px cream outline, 4px offset (ui-spec Button). */
+.dyg-stage button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 4px;
+}
+
+.dyg-btn {
+  position: relative;
+  min-height: 54px;
+  min-width: 44px;
+  padding: 10px 38px;
+  font: 22px var(--font-body);
+  color: var(--cream);
+  background: rgba(14, 11, 8, 0.84);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+/* Inner rule 3px inside: the double-rule look. */
+.dyg-btn::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.dyg-btn--parchment {
+  color: var(--ink);
+  background: var(--parch);
+  border-color: #6e5a3e;
+}
+
+.dyg-btn--parchment::after {
+  border-color: #6e5a3e;
+}
+
+.dyg-btn--small {
+  min-height: 44px;
+  padding: 6px 24px;
+  font: 19px var(--font-sc);
+}
+
+.dyg-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 640px;
+  box-sizing: border-box;
+  padding: 38px 46px;
+  transform: translate(-50%, -50%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 0 0 4px var(--panel),
+    inset 0 0 0 5px var(--line);
+}
+
+.dyg-panel h2 {
+  margin: 0 0 18px;
+  font: 400 32px var(--font-sc);
+  letter-spacing: 0.06em;
+}
+
+.dyg-panel p {
+  margin: 0 0 18px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+.dyg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.dyg-prompt {
+  position: absolute;
+  left: 220px;
+  top: 520px;
+  width: 1000px;
+  text-align: center;
+  font: 33px/1.3 var(--font-body);
+  color: var(--cream);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.dyg-prompt__aside {
+  display: block;
+  margin-bottom: 8px;
+  font: italic 22px var(--font-italic);
+  color: var(--muted);
+}
+
+.dyg-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 110px;
+  margin: 0;
+  text-align: center;
+  font: 400 96px var(--font-sc);
+}
+
+.dyg-nav {
+  position: absolute;
+  top: 14px;
+  right: 40px;
+}
+
+.dyg-nav button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: 17px var(--font-sc);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dyg-stage * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.dyg-tagline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 250px;
+  margin: 0;
+  text-align: center;
+  font: 26px var(--font-italic);
+}
+
+.dyg-fine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font: 20px var(--font-body);
+  color: var(--muted);
+}
+
+.dyg-fine-inline {
+  margin: 14px 0 0;
+  text-align: center;
+  font: italic 20px var(--font-italic);
+  color: var(--muted);
+}
+
+.dyg-keys {
+  margin: 0;
+}
+
+.dyg-keys div {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-size: 20px;
+}
+
+.dyg-keys dt {
+  min-width: 110px;
+  font-family: var(--font-sc);
+  color: var(--muted);
+}
+
+.dyg-keys dd {
+  margin: 0;
+}

@@ -4,15 +4,18 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import type { Ms, OnsetEvent } from "@earworm/core";
 import {
-  SCENE_DURATION_MS as D,
+  BUILT_IN_SCENE_MS as D,
   acceptHit,
   clipMs,
   commitPass,
-  emptyStore,
+  defaultStore,
   planSchedule,
+  type LayerStore,
 } from "foley-booth/logic";
 import { pbtParams } from "../../helpers/pbt.js";
 
+const idAt = (i: number) => defaultStore()[i]!.id;
+const byId = (s: LayerStore, id: string) => s.find((l) => l.id === id)!.hits;
 const time = fc.double({ min: -5000, max: 20000, noNaN: true });
 const times = fc.array(time, { maxLength: 40 });
 const start = fc.double({ min: 0, max: 10000, noNaN: true });
@@ -29,13 +32,13 @@ describe("Feature: foley-booth timing", () => {
           const c = clipMs(t, passStart);
           return c >= 0 && c < D;
         });
-        const store = commitPass(emptyStore, "footsteps", fold(ts, passStart));
+        const store = commitPass(defaultStore(), idAt(0), fold(ts, passStart));
         const plan = planSchedule(store, replayStart, "finished");
         const expected = kept
           .map((t) => replayStart + (t - passStart))
           .sort((a, b) => a - b);
         expect(plan.map((p) => p.atMs)).toEqual(expected);
-        const clips = [...store.footsteps];
+        const clips = [...byId(store, idAt(0))];
         for (let i = 1; i < plan.length; i++) {
           expect(plan[i]!.atMs - plan[i - 1]!.atMs).toBe(
             replayStart + clips[i]! - (replayStart + clips[i - 1]!),
@@ -60,7 +63,7 @@ describe("Feature: foley-booth timing", () => {
           return !(c >= 0 && c < D);
         });
         expect(hits.length + excluded.length).toBe(ts.length);
-        const committed = commitPass(emptyStore, "creak", hits).creak;
+        const committed = byId(commitPass(defaultStore(), idAt(1), hits), idAt(1));
         expect(committed).toEqual([...hits].sort((a, b) => a - b));
       }),
       pbtParams(),
@@ -77,8 +80,8 @@ describe("Feature: foley-booth timing", () => {
     });
     const layerOf = (events: OnsetEvent[], passStart: Ms) =>
       commitPass(
-        emptyStore,
-        "slam",
+        defaultStore(),
+        idAt(2),
         events.reduce<readonly Ms[]>(
           (h, e) => acceptHit(h, e.timestamp, passStart, D),
           [],

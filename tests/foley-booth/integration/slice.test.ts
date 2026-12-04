@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EarwormEvent, EventSource, Ms } from "@earworm/core";
 import type { Synth, TapSource } from "@earworm/browser";
-import { COUNT_STEP_MS, LOOKAHEAD_MS, SCENE_DURATION_MS } from "foley-booth/logic";
+import {
+  COUNT_STEP_MS,
+  LOOKAHEAD_MS,
+  BUILT_IN_SCENE_MS,
+} from "foley-booth/logic";
 import { createBooth, type BoothKit } from "foley-booth/runtime";
 
 // Validates: Requirements 1.2, 1.3, 2.1, 2.2, 2.3, 2.5, 3.1
@@ -56,7 +60,11 @@ function setup() {
     f?.();
   };
   const tapAt = (timestamp: Ms) =>
-    emit({ type: "onset", timestamp, source: "tap" } as unknown as EarwormEvent);
+    emit({
+      type: "onset",
+      timestamp,
+      source: "tap",
+    } as unknown as EarwormEvent);
   return { booth, synths, advanceTo, tapAt };
 }
 
@@ -66,12 +74,14 @@ describe("foley-booth slice: record Footsteps, then Play", () => {
     booth.start("tap");
     booth.record("footsteps");
     const passStart = 1_000 + 3 * COUNT_STEP_MS;
-    const clips = [500, 1_234.5, SCENE_DURATION_MS - 100]; // last tap is late, near the end
+    const clips = [500, 1_234.5, BUILT_IN_SCENE_MS - 100]; // last tap is late, near the end
     for (const c of clips) tapAt(passStart + c);
-    advanceTo(passStart + SCENE_DURATION_MS);
+    advanceTo(passStart + BUILT_IN_SCENE_MS);
 
     expect(booth.getSnapshot().phase).toBe("idle");
-    expect(booth.getSnapshot().store.footsteps).toEqual(clips);
+    expect(
+      booth.getSnapshot().store.find((l) => l.id === "footsteps")?.hits,
+    ).toEqual(clips);
 
     advanceTo(20_000);
     booth.play("finished");
@@ -79,10 +89,12 @@ describe("foley-booth slice: record Footsteps, then Play", () => {
     const replayStart = 20_000 + LOOKAHEAD_MS;
     expect(booth.getSnapshot().replayStartMs).toBe(replayStart);
     expect(first.calls).toHaveLength(clips.length);
-    expect(first.calls.map(([, at]) => at)).toEqual(clips.map((c) => replayStart + c));
-    expect(first.calls[2]![1] - replayStart).toBe(SCENE_DURATION_MS - 100);
+    expect(first.calls.map(([, at]) => at)).toEqual(
+      clips.map((c) => replayStart + c),
+    );
+    expect(first.calls[2]![1] - replayStart).toBe(BUILT_IN_SCENE_MS - 100);
 
-    advanceTo(replayStart + SCENE_DURATION_MS);
+    advanceTo(replayStart + BUILT_IN_SCENE_MS);
     expect(booth.getSnapshot().phase).toBe("idle");
     const count = synths.length;
     booth.play("finished");

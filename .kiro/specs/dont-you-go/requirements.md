@@ -2,446 +2,408 @@
 
 ## Introduction
 
-Don't You Go is a 15-minute psychological horror game for the browser in `apps/dont-you-go` (Vite + React), built on the Earworm Kit (`@earworm/core`, `@earworm/browser`, `@earworm/ui`; see the `earworm-kit` and `do-as-i-do` specs). Someone in the house has died, and the bees must be told before the Candle burns out. The Player knocks on a desk, hums and keeps still. Input comes from a microphone (Microphone mode) or the space bar (Tap mode): a tap is a knock, a hold is a hum, and hands off is keeping still. Tap mode reaches every screen.
+DON'T YOU GO is a 15-minute psychological horror game in `apps/dont-you-go`, built on the Earworm kit (`@earworm/core`, `@earworm/browser`, `@earworm/ui`). The player keeps three old mourning customs by knocking, humming and keeping still, by microphone or by taps. This spec covers the TONIGHT CUT: title and onboarding, prologue, Act I (kitchen clock only), Act II (three hives), Act III (notebook and last hive), and three endings. Items marked **[IF TIME]** are optional and come last in the task order.
 
-The App is a story told in a Prologue and three Acts (Stop the clocks, Tell the bees, Ring the bell), then one of three Endings (Told, Swarm, Unrung). One state machine drives every screen. The App changes nothing under `packages/`.
+Sources: `docs/dont-you-go-gdd.md` ("GDD", §5 is the game description, STEP 6 holds the properties P1 to P7) and `docs/ui-spec.md` ("UI spec"). Story text is not copied here. "GDD §5.5 L{n}" refers to a numbered line in the GDD §5.5 script. Thresholds come from GDD §5.9.
 
-**Status of this document.** The game design document (the source of truth for story, mechanics, thresholds, script and the "Step 6" EARS requirements) was not available when this document was written. The Player chose to proceed without it. This document therefore holds only what the request states. Every value, text and rule that the request does not state is marked "TBD from game design document" and listed in the Open Items section. Nothing in this document invents a threshold, a script line or a Step 6 requirement. WHEN the game design document is supplied, this document MUST be reconciled with it before design starts.
+Hive mapping for this cut (GDD §5.2a): Hive 1 is GDD II.1, Hive 2 is GDD II.3 ("don't answer your name"), Hive 3 is GDD II.4 ("hums your note first"). Assumption: because copying the player's own name would be answering it, Hive 2 has no copy step. The hive knocks the name, the player keeps still for 6 s, and then tells the hive.
 
-Conventions inherited from the workspace rules:
-
-- Every time value is in milliseconds on the Audio_Clock. Pure functions and judges take the current time as a parameter and never read `Date.now`, `performance.now` or `AudioContext.currentTime`.
-- The App imports `@earworm/*` by package name. App-specific data (the Story_Script, the Progression_Data) stays in the App.
-- `@earworm/core` stays pure. The App's judges are App code and may use `@earworm/core` functions.
-- Tests live in `tests/` at the repository root, run with Vitest, and import packages by name. Property tests use fast-check with at least 100 runs locally and 200 in CI. The test list is TBD from game design document.
+Constraint: no file under `packages/` changes, and no dependency is added without asking first.
 
 ## Glossary
 
-- **App**: The Don't You Go web app in `apps/dont-you-go`.
-- **Kit**: The packages `@earworm/core`, `@earworm/browser` and `@earworm/ui`.
-- **Player**: The person using the App.
-- **House**: The unseen source of the sounds the Player must answer. It exists only as sound, text and picture.
-- **Session**: One play-through from the Title_Screen to an Ending or to the Left_Screen.
-- **Game_Machine**: The single App state machine that drives every screen and takes the current time as a parameter.
-- **Screen**: One state of the Game_Machine that the App shows. The Screens are listed in Requirement 2.
-- **Prologue**: The three Screens after the Noisy_Room_Prompt: intro lines, Hum your note, Knock your name.
-- **Act**: One of Act I "Stop the clocks", Act II "Tell the bees", Act III "Ring the bell".
-- **Hive**: One of the four skep hives of Act II. Hive states: untold, told, current, left.
-- **Strike**: One failed attempt at the current Hive, shown as a Tally mark. Three marks are shown under the current Hive. The effect of a Strike is TBD from game design document.
-- **Scare**: The three-knocks event of Act II (Requirement 8).
-- **Candle**: The 22-minute countdown whose wax height is the only timer on screen.
-- **Verb**: One of KNOCK, HUM or KEEP STILL.
-- **Tap_Mode**: The Input_Mode in which a Space press or a pointer press on the stage is the input.
-- **Mic_Mode**: The Input_Mode in which the Capture_Pipeline provides the input.
-- **Input_Mode**: Either Mic_Mode or Tap_Mode.
-- **Knock**: A single Onset_Event from the Input_Mode's source. In Tap_Mode a Knock is a press shorter than the Hum_Hold_Minimum.
-- **Hum**: A sustained input. In Mic_Mode it is a pitched sound segment. In Tap_Mode it is a held Space press or pointer press. A Hum is judged by duration, not by pitch accuracy.
-- **Hum_Hold_Minimum**: The shortest press that Tap_Mode counts as a Hum. TBD from game design document.
-- **Keep_Still**: The input state in which no accepted input occurs for the required silence time.
-- **Judge**: A pure function of the collected input events and the current time that returns a verdict. The Judges are the Knock_Judge, the Hum_Judge, the Silence_Judge and the Final_Choice_Judge.
-- **Listener**: The App function `listen()` that collects the gated Onset_Events and other events of one step into a list for a Judge.
-- **Story_Script**: The single file `src/story/script.ts`. It holds all story text.
-- **Progression_Data**: The single App data file that holds every progression value (thresholds, counts, durations, hive order, Candle length).
-- **Caption**: A bracketed italic text that describes a sound or a detected input, with its direction.
-- **Stage**: The 1440 by 810 pixel layout area that the App scales to fit the window.
-- **Scene_Art**: A 16:9 background picture in `public/art/*.jpg` with no text in the image.
-- **HUD**: The heads-up display on gameplay Screens: ActLabel, SkepRow, Tally, Status, CandleTimer, Pause and Leave.
-- **Footer**: The three-part block at the bottom of every gameplay Screen: CaptionBar, VerbRule and StateLine.
-- **Gameplay_Screen**: Any Screen from the first Prologue Screen up to and including an Ending Screen, except the pre-play Screens, Pause, Settings and Left_Screen. (Whether ending Screens show the HUD is TBD from game design document.)
-- **State_Line**: The italic line under the VerbRule (for example "Listening", "Accepted", "The house is speaking.").
-- **Gated_Sound**: A House sound that the Synth plays through the Gate, so that the Gate drops Onset_Events inside its Gate_Window.
-- **Scare_Choice**: The Player's choice on the Content_Note Screen, with no default value: scares on or scares off.
-- **Notebook_Lines**: The lines of Gran's notebook, generated from the real events and times of the current Session.
-- **Real_Local_Time**: The Player's local clock time, read once when the stopped-clock moment happens, and passed to the pure function that builds the clock text.
-- **Final_Choice**: The choice at the last Hive in Act III between the two rhythms and saying nothing.
-- **Say_Nothing_Countdown**: The 20,000 ms period in which the Player may choose to say nothing at the last Hive.
-- **Unclear_Try**: One input at the last Hive that the Final_Choice_Judge cannot classify as either rhythm.
+- **Game**: The DON'T YOU GO app in `apps/dont-you-go`.
+- **Kit**: `@earworm/core`, `@earworm/browser` and `@earworm/ui`, imported by package name.
+- **Input_Layer**: The app code that wires capture, tap, gate, detectors and `listen()` into the Game.
+- **Listener**: The `listen()` function in `src/listen.ts` that collects gated onsets for one task.
+- **Judges**: The pure functions in `src/judge/` for knock, hum, silence and final choice.
+- **Knock_Judge**: The Judge that scores a knock reply with `match` and returns accept, ambiguous or fail.
+- **Hum_Judge**: The Judge that decides whether a hum or hold is long enough and, in mic mode, close enough to the stored note.
+- **Silence_Judge**: The Judge that decides whether a silence task is kept, broken or ambiguous.
+- **Final_Judge**: The Judge that compares a reply against the player's name and the Gran pattern.
+- **Machine**: The state machine in `src/machine.ts` for beats, candle, strikes, hive states and endings.
+- **Progression**: The beat data file `src/progression.ts` (targets, durations, replays, candle and strike rules).
+- **Script**: The file `src/story/script.ts` that holds every on-screen line.
+- **Audio_Layer**: The code in `src/audio/`: custom voices, ambient bed and `play()`.
+- **Play**: The `play()` function that every scheduled sound goes through and that clamps gain.
+- **Bed**: The ungated ambient sound with no transients and no pitched content above 80 Hz.
+- **Cue**: A gated sound scheduled through the synth.
+- **Gate**: The kit gate with a 250 ms tail that blocks the mic and tap while a Cue plays.
+- **House_Speaking**: The UI state shown while a Cue is gated: "The house is speaking."
+- **Knock**: A detected onset (mic) or a tap (tap mode).
+- **Hum**: A voiced pitch Mark (mic) or a Space hold (tap mode).
+- **Keep_Still**: No Knock and no sound-start (mic) or no tap (tap mode) for a set duration.
+- **Mark**: A segmented event from `segment()` with a start and duration.
+- **Name_Pattern**: The player's 3 to 6 knock rhythm stored in memory.
+- **Gran_Pattern**: The seeded knock pattern that stands for Gran ("her knock"), 4 to 5 hits.
+- **Stored_Note**: The player's hummed MIDI median, or the default note in tap mode.
+- **Seeded_Plan**: The run plan derived from a seed taken at session start.
+- **Strike**: A penalty on the current hive. Three Strikes make the hive leave.
+- **Candle**: The 22 minute timer, minus 45 s per Strike, plus 30 s per hive told with no Strikes.
+- **HUD**: CandleTimer, ActLabel, HiveRow with Tally, StatusLine, CaptionBar, VerbRule and StateLine (UI spec §3).
+- **Notebook**: The Act III screen generated from this session's real events (GDD §5.5 L37).
 - **Ending**: One of Told, Swarm or Unrung.
-- **Endings_Found**: The list of Endings the Player has reached, shown on the Ending Screens. Persistence of this list across page loads is TBD from game design document. The App writes nothing to storage (Requirement 18).
-- **Reduced_Motion**: The `prefers-reduced-motion: reduce` media setting.
-- **Kit terms**: Onset_Event, Frame, Pattern, Match_Score, Gate, Gate_Window, Synth, Voice, Tap_Source, Capture_Pipeline, Calibrator, Calibration, MicCheck, canUseMic, Noise_Floor, Replay_Source, Recording, Kit_Error, Audio_Clock and Timestamp are as defined in the `earworm-kit` spec.
+- **Tap_Explainer**: The no-microphone screen (UI spec §4 screen 4).
+- **Mic_Check**: The screen that wraps `MicCheck` from `@earworm/ui` (UI spec §4 screen 5).
 
 ## Requirements
 
-### Requirement 1: App scope and boundaries
+### Requirement 1: Title, content note and scare choice
 
-**User Story:** As a developer, I want the game to sit on top of the Kit without changing it, so that the Kit stays reusable by the other apps.
-
-#### Acceptance Criteria
-
-1. THE App SHALL live in `apps/dont-you-go` and SHALL be built with Vite and React 19.
-2. THE App SHALL import `@earworm/core`, `@earworm/browser` and `@earworm/ui` by package name only, and SHALL contain zero relative or path-based imports that resolve into `packages/` (for example `../../packages/...`).
-3. THE App SHALL leave every file under `packages/` byte-identical to its state before the App was added, so that `git diff` against the base commit reports zero changed paths under `packages/`.
-4. THE App SHALL keep its Story_Script, Progression_Data, Scene_Art references and Judges inside `apps/dont-you-go` and SHALL place none of them in `packages/`.
-5. THE App SHALL declare `react` and `react-dom` as dependencies, and SHALL declare `@earworm/core`, `@earworm/browser` and `@earworm/ui` with the version `*`, matching the `do-as-i-do` App `package.json`.
-6. WHEN `npm run lint:deps` runs, THE dependency-cruiser configuration SHALL report zero violations for `apps/dont-you-go` and SHALL exit with code 0.
-7. WHEN `npm run typecheck` runs, THE workspace SHALL type-check `apps/dont-you-go` in TypeScript strict mode, report zero errors and exit with code 0.
-8. THE App SHALL be completable by a Player within a play time of 15 minutes, with a tolerance of plus or minus 3 minutes, measured from the Title Screen to an Ending Screen. The exact pacing targets per Act are TBD from game design document.
-9. THE App SHALL add no dependency beyond React, react-dom and the three Kit packages without prior approval, and SHALL list every other dependency it declares in the Open Items section. The list of any additional dependencies is TBD from game design document.
-10. IF a change to a file under `packages/` is required for the App to work, THEN THE App SHALL NOT include that change, and the need SHALL be recorded in the Open Items section as a request for a separate Kit change.
-
-### Requirement 2: Game state machine and Screens
-
-**User Story:** As a player, I want one consistent flow from the title to an ending, so that I always know where I am.
+**User Story:** As a player, I want to choose my scare level before play, so that I am never surprised by sudden loud sounds I did not accept.
 
 #### Acceptance Criteria
 
-1. THE Game_Machine SHALL be the only owner of the current Screen, and SHALL drive every Screen listed in criteria 2 to 7. WHEN the App loads, THE Game_Machine SHALL start on the Title Screen.
-2. THE Game_Machine SHALL provide these pre-play Screens in this order: Title, Content note, Mic explainer, Tap explainer, Mic check, Noisy room prompt. WHILE the Input_Mode is Tap_Mode, THE Game_Machine SHALL skip the Mic check Screen. WHILE the Input_Mode is Mic_Mode, THE Game_Machine SHALL skip the Tap explainer Screen (Requirement 4 criteria 3 to 8).
-3. THE Game_Machine SHALL provide these Prologue Screens in this order: intro lines, Hum your note, Knock your name.
-4. THE Game_Machine SHALL provide these Act I Screens in this order: act card, kitchen clock, clock stopped at the Player's real local time, "Was it you?" choice, Gran's hall clock (copy her knock), note card from M.
-5. THE Game_Machine SHALL provide these Act II Screens: act card, then for each Hive a wake step, a tell step and a keep-still step, the Scare, the Hive 3 name knock, the Hive 4 note hum, the Hive leaving, and the back door.
-6. THE Game_Machine SHALL provide these Act III Screens in this order: act card, Gran's notebook, dead bell, last Hive (Final_Choice).
-7. THE Game_Machine SHALL provide the three Ending Screens Told, Swarm and Unrung, and the system Screens Pause, Settings and Left_Screen.
-8. WHEN the Game_Machine receives an event, THE Game_Machine SHALL compute the next Screen and the next state as a pure function of the current state, the event and the supplied current time in milliseconds on the Audio_Clock, and SHALL read no clock.
-9. IF the Game_Machine receives an event that is not valid in the current Screen, THEN THE Game_Machine SHALL keep the current Screen and the current state unchanged, SHALL start no sound, SHALL show no error indication, and SHALL return no error.
-10. THE Game_Machine SHALL expose the order and transitions of the Screens as data that tests can read. The data SHALL list, for every Screen, the events valid on it and the Screen each event leads to, so that a test can walk every path from Title to each of the Told, Swarm and Unrung Endings.
-11. THE exact transitions between the Act II Screens (the order of Hives, which Hive is the Scare Hive, which Hive leaves) are TBD from game design document, except the placements stated in criterion 5.
-12. WHEN the Game_Machine moves to a Screen, THE App SHALL show that Screen and no other Screen, and THE Game_Machine SHALL end in the Screen the transition data names for that state and event.
-13. WHEN the Player opens Pause or Settings from a Gameplay_Screen, THE Game_Machine SHALL keep the Screen it came from and the state of its step, so that Resume (Requirement 16 criterion 3) returns to that Screen with the same state. The Screen that Settings returns to when opened from Pause is TBD from game design document.
-14. IF the Game_Machine reaches an Ending Screen or the Left_Screen, THEN THE Game_Machine SHALL accept only the events of that Screen as listed in the transition data (Requirement 10 criteria 5 to 8 for Ending Screens, Requirement 16 criterion 16 for the Left_Screen).
+1. WHEN the Game loads, THE Game SHALL show the Title screen (UI spec §4 screen 1) with Begin and Settings controls and a Leave control.
+2. WHEN the player activates Begin, THE Game SHALL show the Content_Note screen with the text from GDD §5.10 and two buttons: "Play with jump scares" and "Play without".
+3. WHEN the Content_Note screen appears, THE Game SHALL leave both buttons unselected and unfocused until the player acts.
+4. WHEN the player picks a scare option, THE Game SHALL store the choice in memory and continue to the Mic_Explainer screen.
+5. WHERE jump scares are off, THE Audio_Layer SHALL cap every scheduled peak at -20 dBFS.
+6. WHERE jump scares are on, THE Audio_Layer SHALL cap scare peaks at 0.5 times master gain through Play.
 
-### Requirement 3: Content note and Scare_Choice
+### Requirement 2: Mic explainer before the browser prompt
 
-**User Story:** As a player, I want to choose whether I get jump scares before anything frightening happens, so that I can play comfortably.
+**User Story:** As a player, I want to be told what the microphone is used for before the browser asks, so that I can choose to play without it.
 
 #### Acceptance Criteria
 
-1. WHEN the Content note Screen is shown, THE App SHALL present the Scare_Choice with exactly two options, "scares on" and "scares off", with neither option selected, and with no sound or flash played before the Player makes the Scare_Choice.
-2. WHILE no Scare_Choice has been made, THE App SHALL disable the control that continues past the Content note Screen, and the disabled control SHALL not advance the Game_Machine when activated by pointer, Enter or Space.
-3. WHEN the Player selects one option, THE App SHALL enable the continue control, SHALL mark the selected option with text and with a visible selected state, and SHALL mark the other option as not selected.
-4. WHEN the Player selects the other option before continuing, THE App SHALL replace the earlier selection, so that exactly one option is selected at a time.
-5. THE App SHALL make each Scare_Choice option reachable with the Tab key and operable with Enter or Space, SHALL give each option an accessible name, and SHALL expose its selected state to assistive technology.
-6. WHERE scares are off, THE App SHALL replace every sudden loud sound and every sudden visual flash with the quiet alternative defined for it in the Story_Script, including during the Scare (Requirement 8 criterion 1).
-7. WHERE scares are on, THE App SHALL play the full-strength scare sounds defined in the Story_Script.
-8. WHEN the Player changes the jump-scare setting in Settings, THE App SHALL apply the new value to every scare that starts after the change, SHALL leave any scare already playing unchanged, and SHALL keep the Game_Machine state otherwise unchanged.
-9. WHEN the Player continues from the Content note Screen, THE App SHALL hold the Scare_Choice in memory for the Session and SHALL show the Mic explainer Screen (Requirement 4 criterion 2).
-10. WHEN the Player activates Begin again, THE App SHALL clear the Scare_Choice, so that the Content note Screen shows neither option selected (Requirement 10 criterion 6).
-11. IF the Game_Machine reaches the Scare, or any other scare sound or flash, with no Scare_Choice recorded, THEN THE App SHALL treat scares as off.
-12. THE gain limits, the list of scare sounds, the list of sudden visual flashes, and the quiet alternative for each are TBD from game design document.
-13. THE Content note text is TBD from game design document.
+1. WHEN the player has chosen a scare option, THE Game SHALL show the mic explainer (UI spec §4 screen 3) with the text from GDD §5.8 step 2 before any call to `capture.start()`.
+2. WHEN the player chooses "Use microphone", THE Input_Layer SHALL call `capture.start()`.
+3. WHEN the player chooses "Play with taps", THE Input_Layer SHALL select tap mode without calling `capture.start()`.
+4. THE mic explainer SHALL give the two choices equal visual weight.
 
-### Requirement 4: Microphone setup and Tap_Mode
+### Requirement 3: Tap path for denied or missing microphone
 
-**User Story:** As a player without a usable microphone, I want a full keyboard route through the game, so that I can play every screen.
+**User Story:** As a player without a usable microphone, I want to play by tapping with no error messaging, so that I can finish the game.
 
 #### Acceptance Criteria
 
-1. WHEN the App loads, THE App SHALL create no AudioContext, SHALL produce no audio output, and SHALL make zero microphone permission requests until the Player activates the microphone control on the Mic explainer Screen.
-2. WHEN the Player continues from the Content note Screen, THE App SHALL show the Mic explainer Screen, which explains why the microphone is used and offers two controls: use the microphone, and use Tap_Mode. Each control SHALL be reachable with the Tab key and operable with Enter or Space.
-3. IF `canUseMic` returns false, THEN THE App SHALL set the Input_Mode to Tap_Mode, SHALL make zero microphone permission requests, and SHALL show the Tap explainer Screen. The App SHALL not show the microphone control as available on the Mic explainer Screen.
-4. WHEN the Player activates the microphone control on the Mic explainer Screen and `canUseMic` returns true, THE App SHALL make exactly one microphone permission request.
-5. IF the microphone permission request returns "denied" or reports that no microphone exists, THEN THE App SHALL set the Input_Mode to Tap_Mode and SHALL show the Tap explainer Screen with the same neutral styling as every other Screen and with no error styling, error code or error wording.
-6. WHEN the Player chooses Tap_Mode on the Mic explainer Screen, THE App SHALL set the Input_Mode to Tap_Mode, SHALL make zero microphone permission requests, and SHALL show the Tap explainer Screen.
-7. THE Tap explainer Screen SHALL state that a tap is a knock, a hold is a hum and hands off is keeping still. The remaining text is TBD from game design document.
-8. WHEN the microphone permission request is granted, THE App SHALL set the Input_Mode to Mic_Mode and SHALL show the Mic check Screen, which wraps the `@earworm/ui` MicCheck.
-9. THE Mic check Screen SHALL show a MicMeter with level bars only and SHALL show no waveform.
-10. WHEN the Player continues from the Mic check Screen, THE App SHALL show the Noisy room prompt Screen. The condition that triggers the prompt, and its text, are TBD from game design document.
-11. WHILE the Input_Mode is Tap_Mode, THE App SHALL accept the Space key and a pointer press on the Stage as the only inputs on every Gameplay_Screen, using the Kit Tap_Source, and SHALL treat an input from the microphone as no input.
-12. WHILE the Input_Mode is Tap_Mode and a step is open, THE App SHALL treat a Space press as one input only, SHALL ignore the repeated key events produced by holding Space, and SHALL not let that Space press activate a focused control.
-13. WHEN a Tap_Mode press is released, THE App SHALL classify it as a Knock IF its duration is shorter than the Hum_Hold_Minimum, and as a Hum IF its duration is equal to or longer than the Hum_Hold_Minimum. The Hum_Hold_Minimum value is TBD from game design document and lives in the Progression_Data.
-14. WHILE the Input_Mode is Mic_Mode, THE App SHALL accept microphone input on every Gameplay_Screen and SHALL offer a control in Settings to switch to Tap_Mode.
-15. WHEN the Player changes the Input_Mode in Settings, THE App SHALL stop the old source, start the new source, discard the events collected in the current step, and keep every other Game_Machine state, including the Candle's remaining time and the Session record, unchanged.
-16. IF the new source cannot start when the Player changes the Input_Mode in Settings, THEN THE App SHALL keep the previous Input_Mode and its source running, SHALL keep the Game_Machine state unchanged, and SHALL show the Kit_Error code in Settings.
-17. WHILE the Input_Mode is Mic_Mode, WHEN the Player activates the recalibrate control in Settings, THE App SHALL run the Kit Calibrator and SHALL apply the resulting Calibration to the Capture_Pipeline.
-18. IF the Calibrator returns a Kit_Error, THEN THE App SHALL keep the previous Calibration applied, SHALL show the Kit_Error code in Settings, and SHALL keep the Game_Machine state unchanged.
-19. IF the Capture_Pipeline or the Tap_Source returns a Kit_Error during a step, THEN THE App SHALL pause the current step, SHALL show the Kit_Error code with a control to switch to Tap_Mode and a control to retry, SHALL discard the events collected in that step, and SHALL count no Strike.
-20. THE App SHALL give every Screen a keyboard route to its primary action, so that a Player using only the Space key, the Enter key and the Tab key can reach an Ending from the Title Screen.
+1. WHEN `canUseMic()` returns false, THE Game SHALL show the Tap_Explainer.
+2. WHEN `capture.start()` rejects with `permission-denied` or `no-device`, THE Game SHALL switch to tap mode and show the Tap_Explainer without error styling.
+3. THE Tap_Explainer SHALL list "Knock = tap Space or the screen", "Hum = hold it down" and "Keep still = hands off" and SHALL offer a Continue button.
+4. WHEN the player chooses tap mode, THE Game SHALL accept a tap for every Knock, a hold for every Hum and no input for every Keep_Still.
+5. THE Game SHALL make every mechanic playable in tap mode and SHALL NOT require a pitch in tap mode.
+6. WHEN tap mode is active and the Stored_Note is needed, THE Game SHALL use the default note from GDD §5.3.
+7. IF `capture.start()` succeeds but no level event arrives for 3 s, THEN THE Game SHALL offer tap mode on the Mic_Check screen.
+
+### Requirement 4: Mic check
+
+**User Story:** As a player, I want to see that the game hears me before it starts, so that I trust the input.
+
+#### Acceptance Criteria
+
+1. WHEN mic mode is active, THE Game SHALL show the Mic_Check screen (UI spec §4 screen 5) wrapping `MicCheck` from `@earworm/ui` and restyle it only through app CSS.
+2. WHEN the Mic_Check screen appears, THE Game SHALL measure the noise floor for 2 s with the Bed playing.
+3. WHEN the Mic_Check screen shows the calibration chime step, THE Game SHALL play the chime through Play.
+4. WHEN the player knocks once during Mic_Check, THE Game SHALL tick the step, show a pulse and show "Heard."
+5. THE Game SHALL offer "Play with taps" on the Mic_Check screen at all times.
+6. WHEN the noise floor is above -40 dBFS, THE Input_Layer SHALL set the onset threshold to 14 dB, otherwise 10 dB (GDD §5.9).
+7. THE Game SHALL import `MicCheck` only through `@earworm/ui` and SHALL NOT edit it.
 
 ### Requirement 5: Prologue
 
-**User Story:** As a player, I want the game to learn my note and my knock name first, so that the house can call me by them later.
+**User Story:** As a player, I want the house to learn my note and my knock, so that later beats use things that are mine.
 
 #### Acceptance Criteria
 
-1. WHEN the Prologue intro lines Screen is shown, THE App SHALL show the intro lines from the Story_Script and SHALL offer a continue control that is reachable with the Tab key and operable with Enter or Space. The text is TBD from game design document.
-2. WHEN the Hum your note Screen is shown, THE App SHALL collect the Player's Hum with the Listener. WHEN the Listener returns an accepted Hum, THE App SHALL store the Hum's pitch in hertz (in Mic_Mode) or its duration in milliseconds (in Tap_Mode) as the Player_Note, replacing any earlier Player_Note.
-3. WHEN the Knock your name Screen is shown, THE App SHALL collect the Player's Knocks with the Listener. WHEN the Listener returns an accepted set of Knocks, THE App SHALL store the intervals in milliseconds between consecutive Knock Timestamps, in order, as the Player_Name_Pattern, replacing any earlier Player_Name_Pattern.
-4. THE App SHALL keep the Player_Note and the Player_Name_Pattern in memory for the Session only, SHALL write neither to storage, and SHALL discard both when the Session ends or begins again.
-5. WHEN the Hive 3 name knock occurs (Requirement 8), THE App SHALL play the Player_Name_Pattern with the House.
-6. WHEN the Hive 4 note hum occurs (Requirement 8), THE App SHALL play the Player_Note before the Player is asked to hum.
-7. The minimum and maximum lengths of a valid note and name pattern, and the retry rule, are TBD from game design document.
-8. IF the collected Hum or Knocks fall outside the valid lengths of criterion 7, THEN THE App SHALL stay on the current Prologue Screen, SHALL store nothing, SHALL show a State_Line that says the input was not accepted, and SHALL let the Player try again.
-9. WHILE no valid Player_Note is stored, THE App SHALL disable the control that continues past the Hum your note Screen. WHILE no valid Player_Name_Pattern is stored, THE App SHALL disable the control that continues past the Knock your name Screen.
+1. WHEN the Mic_Check or Tap_Explainer step completes, THE Game SHALL show the intro lines GDD §5.5 L1 to L5 (UI spec §4 screen 7).
+2. WHEN the "Hum your note" screen appears, THE Game SHALL ask for a 2 s Hum in mic mode or a 2 s Space hold in tap mode (GDD §5.5 L6).
+3. WHEN a voiced Mark of at least 2 s is segmented in mic mode, THE Game SHALL store its median MIDI as the Stored_Note and show GDD §5.5 L7 (success).
+4. WHEN a Space hold of at least 2 s completes in tap mode, THE Game SHALL accept it and store the default note.
+5. IF the Hum is shorter than 2 s, THEN THE Game SHALL show the retry line from GDD §5.5 L7 and SHALL NOT count a Strike.
+6. IF two Hum attempts fail, THEN THE Game SHALL store the default note and continue.
+7. WHEN the "Knock your name" screen appears, THE Listener SHALL collect 3 to 6 Knocks and the Game SHALL store them as the Name_Pattern in memory (GDD §5.5 L8, L9).
+8. IF fewer than 3 Knocks are collected, THEN THE Game SHALL show the retry line from GDD §5.5 L9 and keep the Name_Pattern unset.
+9. WHEN the Name_Pattern is stored, THE Game SHALL show the real rhythm as gold dots with real spacing.
 
-### Requirement 6: Act I, Stop the clocks
+### Requirement 6: Act I, kitchen clock
 
-**User Story:** As a player, I want the first act to teach me to knock and answer, so that I can use the same moves in the later acts.
-
-#### Acceptance Criteria
-
-1. WHEN Act I starts, THE App SHALL show the Act I act card with the ActLabel "ACT I" and the title "STOP THE CLOCKS".
-2. THE Game_Machine SHALL show the Act I Screens in this order: act card, kitchen clock, clock stopped at the Player's real local time, "Was it you?" choice, Gran's hall clock, note card from M (Requirement 2 criterion 4).
-3. WHEN the clock-stopping moment on the "clock stopped at the Player's real local time" Screen occurs, THE App SHALL read the Real_Local_Time exactly once, SHALL pass it as a parameter to a pure function that builds the clock text, and SHALL store the Real_Local_Time and its time of occurrence in the Session record (Requirement 13).
-4. WHILE the "clock stopped at the Player's real local time" Screen is shown, THE App SHALL show the clock text built from the stored Real_Local_Time and SHALL NOT read the local clock again.
-5. WHEN Gran's notebook Screen is shown, THE App SHALL build the clock text in the Notebook_Lines from the Real_Local_Time stored in the Session record and SHALL NOT read the local clock again (Requirement 9 criterion 2).
-6. WHEN the "Was it you?" Screen is shown, THE App SHALL offer the answers defined in the Story_Script, with none selected, and SHALL record the Player's selected answer and the time of selection in the Session record (Requirement 13). The number of answers is TBD from game design document.
-7. WHEN the Gran's hall clock Screen is shown, THE App SHALL play Gran's knock pattern as a Gated_Sound and, WHEN the Gated_Sound ends, SHALL open a step in which the Listener collects the Player's Knocks and the Knock_Judge judges the Player's copy.
-8. WHEN the Player's copy is accepted by the Knock_Judge, THE App SHALL show the note card from M.
-9. IF the Player's copy is not accepted, THEN THE App SHALL follow the retry rule in the Progression_Data and SHALL keep the Game_Machine on the Gran's hall clock Screen unless the retry rule states otherwise. The retry rule, and whether a failed copy in Act I counts as a Strike, are TBD from game design document.
-10. IF the Capture_Pipeline or the Tap_Source returns a Kit_Error during the Gran's hall clock Screen, THEN THE App SHALL follow Requirement 4 criterion 19 and SHALL count no failed copy.
-11. WHILE the Input_Mode is Tap_Mode, THE App SHALL let the Player complete every Act I Screen with the Space key and Tab key only, with each press shorter than the Hum_Hold_Minimum judged as a Knock (Requirement 4 criteria 11 and 20).
-12. The kitchen clock behaviour, the answer options, Gran's knock pattern, the format of the clock text and the text of the note card are TBD from game design document.
-
-### Requirement 7: Act II, Tell the bees
-
-**User Story:** As a player, I want to tell each hive in turn by waking, telling and keeping still, so that the ritual feels real.
+**User Story:** As a player, I want to stop one clock by keeping still, so that I learn the silence verb safely.
 
 #### Acceptance Criteria
 
-1. WHEN Act II starts, THE App SHALL show the Act II act card with the ActLabel "ACT II" and the title "TELL THE BEES".
-2. WHEN a Hive becomes current, THE App SHALL run three steps for that Hive in this order, starting each step only after the previous step succeeded: wake (the Player copies the House pattern with Knocks), tell (the Player makes a Hum), keep still (the Player makes no accepted input). THE Game_Machine SHALL show that Hive as current in the SkepRow and SHALL show a Tally of three marks under it, with one mark filled per Strike of that Hive.
-3. WHEN the wake step runs, THE App SHALL play the Hive's pattern as a Gated_Sound, SHALL open the Listener only after the Gated_Sound has finished, and SHALL judge the Player's Knocks with the Knock_Judge against the Hive's pattern. The Hive patterns are TBD from game design document.
-4. WHEN the tell step runs, THE App SHALL judge the Player's Hum with the Hum_Judge by the duration of the Hum segments and not by pitch. The required Hum duration is TBD from game design document.
-5. WHEN the keep still step runs, THE App SHALL judge the Player's silence with the Silence_Judge. The step SHALL succeed when no accepted input occurs for the required silence time and SHALL fail when an accepted input occurs earlier. The required silence time is TBD from game design document.
-6. WHEN all three steps of a Hive succeed, THE App SHALL mark that Hive told, SHALL show it as gold in the SkepRow, and SHALL make the next Hive current. The Hive order is TBD from game design document.
-7. IF a step fails, THEN THE App SHALL add one Strike to the current Hive, SHALL fill one more Tally mark for that Hive, SHALL keep every Strike already counted, and SHALL apply the retry rule in the Progression_Data. The retry rule, the retry counts and the effect of the third Strike are TBD from game design document.
-8. IF the Capture_Pipeline or the Tap_Source returns a Kit_Error during a step, THEN THE App SHALL add no Strike for that error, as stated in Requirement 4 criterion 19.
-9. THE SkepRow SHALL show each of the four Hives in exactly one of these states: untold as an outline, told as gold, current with a glow, left as dashed.
-10. WHILE a Hive is left, THE App SHALL not run the wake, tell or keep still step for that Hive and SHALL not accept any input as telling it.
-11. The Hive patterns, the required Hum duration, the required silence time, the retry counts and the Hive order are TBD from game design document and live in the Progression_Data.
+1. WHEN Act I starts, THE Game SHALL show the act card (GDD §5.5 L11, L12) and then the kitchen clock screen (UI spec §4 screen 11).
+2. WHILE the kitchen clock beat runs, THE Game SHALL treat it as practice and SHALL NOT count Strikes.
+3. WHEN the kitchen clock starts, THE Silence_Judge SHALL require 8 s of Keep_Still with no distractor Cue.
+4. WHEN the 8 s of Keep_Still completes, THE Game SHALL show "Stopped at {HH:MM}" using the player's real local time and show GDD §5.5 L14.
+5. IF a break occurs during the kitchen clock, THEN THE Game SHALL show GDD §5.5 L15 and reset the 8 s count with no Strike.
+6. WHEN the kitchen clock completes, THE Game SHALL record its real time for the Notebook.
 
-### Requirement 8: Act II events
+### Requirement 7: "Was it you?" choice
 
-**User Story:** As a player, I want the act to build dread through events that break the routine, so that the game feels like horror and not a rhythm test.
+**User Story:** As a player, I want to say whether a stray sound was mine, so that a false trigger is never punished.
 
 #### Acceptance Criteria
 
-1. WHEN the Scare occurs, THE App SHALL play exactly three knocks from the House as a Gated_Sound, SHALL show one Caption with its direction for each knock, SHALL add no Strike, and SHALL apply the Scare_Choice (Requirement 3): the full-strength scare sound where scares are on, and the quiet alternative from the Story_Script where scares are off. The number of knocks is three in both cases.
-2. WHEN the Hive 3 name knock Screen is shown, THE App SHALL play the Player_Name_Pattern as a Gated_Sound, using the Timestamp intervals stored in the Prologue (Requirement 5), SHALL show a Caption with its direction for each knock, and SHALL show the State_Line "The house is speaking." until the pattern ends. The Player is asked to knock only after the pattern ends.
-3. WHEN the Hive 4 note hum Screen is shown, THE App SHALL play the Player_Note as a Gated_Sound before the Player is asked to hum, SHALL show a Caption for the sound, and SHALL show the State_Line "The house is speaking." until the note ends. The Hum_Judge then judges the Player's hum by duration and not by pitch accuracy (Requirement 11).
-4. IF the Player_Name_Pattern or the Player_Note is absent from memory when criterion 2 or 3 applies, THEN THE App SHALL show the Hive's Screen without the House sound, SHALL keep the Game_Machine in the current Screen, and SHALL add no Strike. The fallback behaviour (a substitute pattern or note, or a return to the Prologue) is TBD from game design document.
-5. WHEN the Hive leaving event occurs, THE App SHALL mark that Hive left, SHALL show it dashed in the SkepRow, SHALL keep that Hive's recorded Strikes in the Session record (Requirement 13), SHALL refuse every tell attempt on it (Requirement 7, criterion 10), and SHALL continue the act with the remaining Hives.
-6. WHEN every Hive is either told or left, THE App SHALL show the back door Screen and, once the back door Screen is completed, SHALL show the Act III act card.
-7. WHERE a Hive has left, THE Status SHALL include the count of left Hives in its text, in the form shown in Requirement 15, criterion 4 (for example "Hives: 1 told, 1 left, 2 untold").
-8. The timing of the Scare, which Hive leaves, the conditions for the leaving, how the Scare or the leaving interacts with an open step, and the content and completion condition of the back door Screen are TBD from game design document.
+1. WHEN a silence task sees its first break shorter than 250 ms, THE Game SHALL ask "Was it you?" (GDD §5.5 L16) and SHALL NOT count a Strike.
+2. WHEN the player picks "It was me", THE Silence_Judge SHALL restart the silence count.
+3. WHEN the player picks "It wasn't me", THE Silence_Judge SHALL continue the count, show GDD §5.5 L17 and log the moment for the Notebook.
+4. WHILE the "Was it you?" panel is open, THE Game SHALL pause the silence timer and show the bar as paused.
+5. WHEN a silence task sees a second break or a break of 250 ms or longer, THE Game SHALL treat it as a broken silence.
+6. THE "Was it you?" check SHALL occur at most once per silence task.
+7. THE Game SHALL give neither choice a cost.
 
-### Requirement 9: Act III, Ring the bell
+### Requirement 8: Act II hive loop and hive 1
 
-**User Story:** As a player, I want the final act to reflect what I did tonight and end on a real choice, so that my ending is mine.
-
-#### Acceptance Criteria
-
-1. WHEN Act III starts, THE App SHALL show the Act III act card with the ActLabel "ACT III" and the title "RING THE BELL".
-2. WHEN Gran's notebook Screen is shown, THE App SHALL generate the Notebook_Lines from the Session record: the events that happened in this Session and their real times, including the Real_Local_Time of the clock stop.
-3. THE notebook generator SHALL be a pure function that takes the Session record and the template lines from the Story_Script, reads no clock and no storage, and returns the lines in template order.
-4. FOR ALL Session records, THE notebook generator SHALL return the same lines for the same input (determinism).
-5. IF a Session record has no entry for an event that a template line refers to, THEN THE notebook generator SHALL leave that line out, SHALL return no placeholder text and SHALL NOT throw.
-6. IF the Session record is empty, THEN THE notebook generator SHALL return an empty list of lines, and THE App SHALL still allow the Player to continue from Gran's notebook Screen to the dead bell Screen.
-7. WHEN the dead bell Screen is shown, THE App SHALL show the dead bell as defined in the Story_Script. The dead bell's behaviour is TBD from game design document.
-8. WHEN the last Hive Screen is shown, THE App SHALL present the Final_Choice and SHALL start the Say_Nothing_Countdown of 20,000 ms, measured from the Game_Machine's current-time parameter.
-9. WHILE the Say_Nothing_Countdown runs, THE App SHALL show the remaining time in the State_Line or Status as text, updated at least once per 1,000 ms.
-10. WHEN the Say_Nothing_Countdown ends with no accepted input, THE Final_Choice_Judge SHALL return the "say nothing" verdict.
-11. WHEN the Player gives an accepted input during the Say_Nothing_Countdown, THE App SHALL stop the Say_Nothing_Countdown and SHALL NOT return the "say nothing" verdict for that attempt.
-12. THE App SHALL hide both rhythms of the Final_Choice until two Unclear_Tries have occurred.
-13. WHEN the second Unclear_Try occurs, THE App SHALL show both rhythms on the PatternStrip.
-14. WHEN the Player's input matches one of the two rhythms within the matching tolerance, THE Final_Choice_Judge SHALL return the verdict for that rhythm, whether or not the rhythms are shown on the PatternStrip.
-15. WHEN the Player gives an input that matches neither rhythm, THE Final_Choice_Judge SHALL return "unclear", THE App SHALL count one Unclear_Try, and THE App SHALL restart the Say_Nothing_Countdown at 20,000 ms.
-16. WHEN the Candle burns out during Act III before a verdict, THE App SHALL follow the Candle rule of Requirement 12 criterion 5.
-17. THE mapping from verdicts to Endings (Told, Swarm, Unrung), the two rhythms, and the matching tolerance are TBD from game design document.
-
-### Requirement 10: Endings
-
-**User Story:** As a player, I want each ending to feel final and to point me to what else I could find, so that I want to play again.
+**User Story:** As a player, I want each hive to follow wake, tell, keep still, so that I learn one loop and use it three times.
 
 #### Acceptance Criteria
 
-1. WHEN the Final_Choice_Judge returns a verdict, THE Game_Machine SHALL move to the Ending Screen for that verdict. The mapping from verdicts to Endings is TBD from game design document (Requirement 9 criterion 17).
-2. WHEN an Ending Screen is shown, THE App SHALL show the Ending text from the Story_Script, the Endings_Found, and the four controls Return to the last hive, Begin again, About the customs and Leave. The Ending text is TBD from game design document.
-3. WHEN an Ending Screen is shown, THE App SHALL add that Ending to the Endings_Found before showing it, and SHALL list each Ending at most once, so that reaching the same Ending twice in one page load leaves the list unchanged.
-4. THE App SHALL show the Ending Screens with parchment-filled buttons.
-5. WHEN the Player activates Return to the last hive, THE App SHALL return the Game_Machine to the last Hive Screen, restart the Say_Nothing_Countdown at 20,000 ms, set the Unclear_Try count to 0, hide both rhythms again (Requirement 9 criterion 12), and keep the Endings_Found and the rest of the Session record unchanged.
-6. WHEN the Player activates Begin again, THE App SHALL reset the Session state, set the Candle to its full length from the Progression_Data, show the Title Screen, and keep the Endings_Found unchanged.
-7. WHEN the Player activates About the customs, THE App SHALL show the About the customs text from the Story_Script, and SHALL offer a control that returns to the same Ending Screen with the Endings_Found unchanged. The text is TBD from game design document.
-8. WHEN the Player activates Leave, THE App SHALL follow Requirement 16 criteria 8 and 12.
-9. IF the Candle reaches zero before the Game_Machine reaches an Ending Screen, THEN THE Game_Machine SHALL move to the Ending defined in Requirement 12 criterion 5. That Ending is TBD from game design document.
-10. WHILE an Ending Screen is shown, THE Candle SHALL not burn out into a second Ending, and THE Game_Machine SHALL keep the shown Ending until the Player activates a control. Whether the Candle and the HUD are shown on Ending Screens is TBD from game design document.
-11. THE App SHALL give every control on an Ending Screen a keyboard route and an accessible name, so that a Player using only the space bar and Tab key can activate each of the four controls (Requirement 4 criterion 20).
+1. WHEN Act II starts, THE Game SHALL show the act card (GDD §5.5 L22, L23) and the first hive.
+2. WHEN Hive 1 is woken, THE Audio_Layer SHALL play an even 3-knock pattern (GDD §5.2a II.1) and THE Game SHALL show the caption for it.
+3. WHEN Hive 1 is woken, THE Game SHALL allow 2 replays of the target through a "Hear it again" button.
+4. WHEN the wake reply is accepted, THE Game SHALL move to the tell step.
+5. WHEN the tell step starts for Hive 1, THE Hum_Judge SHALL require 2 s of Hum or hold.
+6. WHEN the keep-still step starts for Hive 1, THE Silence_Judge SHALL require 6 s of Keep_Still while the hive answers.
+7. WHEN all three steps pass, THE Game SHALL mark the hive told and show the told line (GDD §5.5 L26).
+8. WHEN a hive is told with no Strikes, THE Machine SHALL add 30 s to the Candle.
+9. THE Game SHALL use the Progression values for every target length, duration and replay count.
 
-### Requirement 11: Judges
+### Requirement 9: Hive 2, don't answer your name
 
-**User Story:** As a developer, I want the judges to be pure and testable, so that every verdict can be checked without a microphone.
+**User Story:** As a player, I want a hive to knock my own name so that silence becomes resistance.
 
 #### Acceptance Criteria
 
-1. WHILE a Game_Machine step is open, THE Listener SHALL collect the gated Onset_Events and the other Kit events of that step into one list, in the order received, together with each event's Timestamp.
-2. THE Listener SHALL ignore every event from the source that does not match the Input_Mode, and SHALL collect no events while no step is open. The Listener SHALL return an empty list for a step in which no event was collected.
-3. THE Knock_Judge SHALL take the target Pattern, the Listener's Knock Timestamps and the current time, and SHALL return exactly one verdict, "accepted" or "not accepted", using the Kit `match()` function. The match threshold is TBD from game design document.
-4. IF the Listener's Knock Timestamps list is empty, THEN THE Knock_Judge SHALL return "not accepted" and SHALL NOT throw.
-5. THE Hum_Judge SHALL take the Listener's events and SHALL use the Kit `segment()` function to find hum segments. In Mic_Mode it SHALL use pitch events, and in Tap_Mode it SHALL use tap events. It SHALL return exactly one verdict, "accepted" or "not accepted", based on the duration of the segments in milliseconds and not on pitch accuracy. The hum duration bounds are TBD from game design document.
-6. IF `segment()` finds no hum segment, THEN THE Hum_Judge SHALL return "not accepted" and SHALL NOT throw.
-7. THE Silence_Judge SHALL take the Listener's events and the current time, and SHALL return one verdict: "success", "failure" or "pending". It SHALL return "failure" WHEN an accepted input occurred before the required silence time ended. It SHALL return "success" WHEN the required silence time has ended and no accepted input occurred. It SHALL return "pending" WHEN no accepted input has occurred and the required silence time has not ended. The silence time and the instant from which it is measured are TBD from game design document.
-8. THE Final_Choice_Judge SHALL take the Listener's events and the current time, and SHALL return exactly one verdict: "first rhythm", "second rhythm", "unclear" or "say nothing".
-9. IF an input at the last Hive matches neither rhythm, THEN THE Final_Choice_Judge SHALL return "unclear", and THE App SHALL count one Unclear_Try.
-10. THE Judges SHALL take the current time, in milliseconds on the Audio_Clock, as a parameter, SHALL NOT read `Date.now`, `performance.now` or `AudioContext.currentTime`, and SHALL NOT change the events they are given.
-11. FOR ALL inputs, THE Judges SHALL return an equal verdict each time they are called with equal events, target data and current time (determinism).
-12. WHEN the Replay_Source replays a Recording through a Judge, THE Judge SHALL return the same verdict as the live run that produced the Recording.
-13. The match threshold, the hum duration bounds, the silence time, the rhythm tolerances, and the result when an input matches both rhythms are TBD from game design document. The Judges SHALL read these values from the Progression_Data and SHALL contain no literal threshold.
+1. WHEN Hive 2 starts, THE Audio_Layer SHALL schedule a Cue that replays the Name_Pattern and THE Game SHALL show the caption "[the hive knocks your name]" (GDD §5.6).
+2. WHEN Hive 2 starts, THE Game SHALL show GDD §5.5 L29.
+3. WHILE the Name_Pattern Cue plays, THE Game SHALL pause the silence timer and show House_Speaking.
+4. WHEN the Cue and Gate tail end, THE Silence_Judge SHALL require 6 s of Keep_Still.
+5. IF the player knocks during the 6 s, THEN THE Machine SHALL count a Strike, show the failure line from GDD §5.5 L30 and record the answer for the Notebook.
+6. WHEN the 6 s of Keep_Still completes, THE Game SHALL show the success line from GDD §5.5 L30.
+7. WHEN Hive 2 passes the silence step, THE Hum_Judge SHALL require 3 s of Hum or hold, and THE Game SHALL allow 1 replay of the pattern before the silence step.
 
-### Requirement 12: Candle timer
+### Requirement 10: Hive 3, it hums your note first
 
-**User Story:** As a player, I want the only timer to be a burning candle, so that the pressure is felt and not read.
+**User Story:** As a player, I want the last hive to test what I learned, so that the loop has a harder final use.
 
 #### Acceptance Criteria
 
-1. THE CandleTimer SHALL show a framed candle on the left edge of every Gameplay_Screen. The wax height SHALL equal the full wax height multiplied by the Candle's remaining time divided by 1,320,000 ms, within ±1 Stage pixel. The wax height SHALL be redrawn at least once every 1,000 ms while the Candle burns.
-2. THE App SHALL show no numeric countdown for the Candle on the CandleTimer. THE App SHALL use the Status text ("Candle: N minutes", for example "Candle: 15 minutes") only as a text equivalent for assistive technology and in the top right Status.
-3. THE Candle length SHALL be 22 minutes (1,320,000 ms) and SHALL live in the Progression_Data.
-4. WHILE the Game_Machine is on a Gameplay_Screen and not paused, THE Candle SHALL burn at real time. One millisecond of elapsed play time on the Audio_Clock SHALL reduce the Candle's remaining time by one millisecond. Whether the Candle keeps burning on an Ending Screen is TBD from game design document.
-5. WHEN the Candle's remaining time reaches 0 ms before an Ending has been reached, THE Game_Machine SHALL move to the Ending defined for that case. The Ending for a burnt-out Candle is TBD from game design document.
-6. WHILE the Game_Machine is on Pause, Settings or a system Screen, THE Candle SHALL stop burning. WHEN the Game_Machine returns to a Gameplay_Screen, THE Candle's remaining time SHALL equal its value at the moment burning stopped.
-7. THE Candle's remaining time SHALL be a pure function of the elapsed play time that the Game_Machine receives as a parameter. THE Candle's remaining time SHALL be non-increasing in elapsed play time. THE Candle's remaining time SHALL stay within 0 ms to 1,320,000 ms, so that an elapsed play time below 0 ms gives 1,320,000 ms and one above 1,320,000 ms gives 0 ms.
-8. WHEN the Candle's remaining time, rounded up to whole minutes, changes, THE Status SHALL show the new number N in the text "Candle: N minutes" within 1,000 ms. At 1,320,000 ms remaining N SHALL be 22, and at 1 ms remaining N SHALL be 1.
-9. IF the elapsed play time that the Game_Machine receives is not a finite number, THEN THE Candle SHALL keep its previous remaining time and THE Game_Machine SHALL stay on the current Screen.
+1. WHEN Hive 3 starts, THE Audio_Layer SHALL schedule a Cue that hums the Stored_Note before the player acts and THE Game SHALL show GDD §5.5 L32 and the caption "[the hive hums your note]".
+2. WHEN Hive 3 starts, THE Game SHALL offer 0 replays of the target.
+3. WHEN the Hive 3 wake pattern plays, THE Audio_Layer SHALL play a 5-knock pattern once.
+4. WHEN the tell step starts for Hive 3, THE Hum_Judge SHALL require 4 s of Hum or hold.
+5. WHEN the keep-still step starts for Hive 3, THE Silence_Judge SHALL require 10 s of Keep_Still with distractor creaks.
+6. IF an ambiguous reply occurs on Hive 3, THEN THE Game SHALL replay the target for free, as it does on every hive (GDD §5.2a).
+7. WHEN Hive 3 completes, THE Game SHALL show the back-door line (GDD §5.5 L34).
 
-### Requirement 13: Session record
+### Requirement 11: Knock, hum and silence judgement
 
-**User Story:** As a developer, I want one record of what happened tonight, so that the notebook and the endings use real events.
+**User Story:** As a player, I want fair judging, so that one cough never ends my run.
 
 #### Acceptance Criteria
 
-1. THE Game_Machine SHALL keep one Session record per Session that holds these entries: the Real_Local_Time of the clock stop, the Player's answer to "Was it you?", each Hive marked told, the Hive marked left, the Strike count for each Hive, and, for each of these entries, the time on the Audio_Clock in milliseconds at which it happened.
-2. WHEN an event listed in criterion 1 occurs, THE Game_Machine SHALL write its entry to the Session record once, using the current time passed as a parameter, and SHALL NOT read any clock to obtain that time.
-3. IF an event listed in criterion 1 has not occurred, THEN THE Session record SHALL hold no entry for it, and SHALL hold no placeholder or default value in its place.
-4. WHEN a Strike is added to a Hive (Requirement 7 criterion 7), THE Game_Machine SHALL update that Hive's Strike count in the Session record, SHALL keep the count at or above 0, and SHALL leave the Strike counts of the other Hives unchanged.
-5. THE Session record SHALL exist in memory only, and THE App SHALL write it to no storage (Requirement 18).
-6. WHEN the Player activates Begin again, THE Game_Machine SHALL clear every entry of the Session record, so that the record is equal to the record of a new Session.
-7. WHEN the Player activates Begin this act again (Requirement 16 criterion 5), THE Game_Machine SHALL restore the Session record to its state at the start of the current Act.
-8. FOR ALL valid Session records, serialising to JSON and parsing the result SHALL return a record equal to the original (round trip), including records with missing entries (criterion 3) and records with a Strike count of 0.
-9. IF the Game_Machine receives a JSON text that does not parse to a valid Session record, THEN THE Game_Machine SHALL reject it, SHALL keep the current Session record unchanged, and SHALL signal the rejection to the caller.
-10. THE complete list of recorded events, the Hive identifiers and Real_Local_Time formats used in the serialised record, and the entries Requirement 10 and the Endings use, are TBD from game design document.
+1. WHEN a knock reply scores >= 0.60 with missed + extra <= 1, THE Knock_Judge SHALL accept it.
+2. IF a reply scores between 0.40 and 0.59, THEN THE Game SHALL replay the target without a Strike, at most twice per task.
+3. IF a reply scores below 0.40, THEN THE Machine SHALL count a Strike.
+4. WHEN the same task has had 2 free replays, THE Knock_Judge SHALL treat a further 0.40 to 0.59 reply as a Strike.
+5. WHEN a Hum or hold is judged, THE Hum_Judge SHALL require voiced time of at least 0.8 times the target duration.
+6. WHILE mic mode is active, THE Hum_Judge SHALL require the Mark to be within 300 cents of the Stored_Note after octave folding, with confidence at least 0.8.
+7. IF a Hum is too short, THEN THE Game SHALL show GDD §5.5 L25 and SHALL NOT count a Strike.
+8. WHEN a break occurs in a silence task after the Gate tail ends, THE Silence_Judge SHALL count a `sound-start` or an onset as a break.
+9. THE Game SHALL use the same `match`, hum and silence thresholds in every beat.
+10. THE Progression SHALL change difficulty only through target length, duration, distractors and replay counts.
+11. THE Judges SHALL take every time as a parameter and SHALL NOT read the clock.
 
-### Requirement 14: Visual design and layout
+### Requirement 12: Strikes, hive leaving and the Candle
 
-**User Story:** As a player, I want a dark, candlelit, engraved storybook look, so that the world feels like English folk horror.
-
-#### Acceptance Criteria
-
-1. THE Stage SHALL lay out at 1440 by 810 pixels, SHALL scale as a whole by one uniform factor so that it fits inside the window without cropping, SHALL keep the 16:9 ratio, SHALL be centred, and SHALL fill the remaining window area with #0A0806.
-2. WHEN the window is resized, THE App SHALL recompute the Stage scale and SHALL keep the current Screen and all Game_Machine state unchanged.
-3. THE App SHALL show each Screen over a Scene_Art background from `public/art/*.jpg` that has a 16:9 ratio and no text in the image, with all text as live UI text.
-4. IF the Scene_Art for a Screen fails to load, THEN THE App SHALL show that Screen over a solid #1E1812 fill, SHALL keep every control and every Caption visible and operable, and SHALL show no error styling.
-5. THE App SHALL use these colours only: cream #EDE3CC for text, muted #BFB091 for secondary text, gold #C98A3A, gold rules and borders #A8865A, ink #1E1812 on parchment #E3D5B5, letterbox #0A0806. Semi-transparent black or #1E1812 overlays on Scene_Art and on Panels are allowed, and no other hue is.
-6. THE App SHALL use gold #C98A3A only for the flame, the Player's dots, told Hives, the current Hive's glow and progress fills.
-7. THE App SHALL set titles, labels and Verbs in IM Fell English SC, body text, prompts and buttons in EB Garamond, and captions, state lines and the notebook in IM Fell English italic.
-8. IF a font file is not available, THEN THE App SHALL show the affected text in a system serif font in the same weight and style, and SHALL keep the text readable and unclipped (see Requirement 18 criterion 5).
-9. THE App SHALL show no faces, no skulls and no occult symbols in any Scene_Art or UI element.
-10. THE App SHALL show the MicMeter as level bars only and SHALL show no waveform anywhere in the App.
-11. THE list of Scene_Art pictures and which Screen uses which is TBD from game design document.
-
-### Requirement 15: HUD and Footer components
-
-**User Story:** As a player, I want clear on-screen feedback for every sound and input, so that I always know what the house did and what the game heard.
+**User Story:** As a player, I want clear stakes that cost time, not progress, so that a mistake never restarts the run.
 
 #### Acceptance Criteria
 
-1. THE App SHALL provide these React components in `src/ui/`: Stage, ActLabel, SkepRow, Tally, Status, CandleTimer, HouseRing, PatternStrip, OrnateBar, CaptionBar, VerbRule, StateLine, Button, Panel, MicMeter.
-2. WHILE a Gameplay_Screen is shown, THE HUD SHALL show: the ActLabel at the top left (for example "ACT II" over "TELL THE BEES"), the SkepRow with four skep hive icons at the top centre, the Tally of three marks under the current Hive, the Status and the Pause and Leave controls at the top right, and the CandleTimer on the left edge. Which Gameplay_Screens omit an HUD element (for example the Ending Screens) is TBD from game design document.
-3. WHILE a Gameplay_Screen is shown, THE SkepRow SHALL show each of the four Hives in its Game_Machine state (untold, told, current or left), and THE Tally SHALL show 3 marks, with one mark filled for each Strike on the current Hive.
-4. WHILE a Gameplay_Screen is shown, THE Status SHALL show text built from the Game_Machine state, such as "Hives: 1 told, 1 left, 2 untold" or "Candle: 15 minutes", and the counts SHALL sum to 4 Hives.
-5. WHEN the Game_Machine state changes a Hive state, a Strike count or the Candle's remaining whole minutes, THE Status, SkepRow and Tally SHALL show the new values on the next render of that Game_Machine update.
-6. WHEN a House sound plays, THE HouseRing SHALL show it as a hollow glowing ring at its pan position, and WHEN a Player input is detected, THE App SHALL show it as a filled gold dot.
-7. THE PatternStrip SHALL be a parchment strip that compares patterns with "It" rings and "You" dots, placing each one at a horizontal position proportional to its real Timestamp offset within the pattern, and SHALL NOT space them evenly.
-8. THE OrnateBar SHALL be a framed progress bar that shows silence time and hum time, filled in proportion to the elapsed time over the required time for the current step. The required times are TBD from game design document.
-9. WHILE a Gated_Sound is playing, THE OrnateBar SHALL show as dashed and THE StateLine SHALL read "The house is speaking."
-10. WHERE the Player may replay the House pattern, THE App SHALL show a "Hear it again" button.
-11. WHEN a House sound plays or a Player input is detected on a Gameplay_Screen, THE CaptionBar SHALL show a bracketed italic Caption for it, including its direction.
-12. WHILE Tap_Mode is the Input_Mode, THE CaptionBar SHALL show Captions for Player inputs without a direction, because Tap_Mode has no direction.
-13. THE CaptionBar SHALL be always on, with a minimum font size of 20 pixels, and SHALL not be switchable off in Settings.
-14. WHILE a Gameplay_Screen is shown, THE VerbRule SHALL show a gold rule with "KNOCK · HUM · KEEP STILL" in the middle and the current Verb underlined, and WHEN no Verb is current, THE VerbRule SHALL underline none of the three.
-15. WHILE a Gameplay_Screen is shown, THE StateLine SHALL show the current state ("Listening", "Accepted" or "The house is speaking.") under the VerbRule, and SHALL show exactly one state at a time.
-16. THE Button SHALL be a real `button` element with a dark fill and a gold double rule, or a parchment fill on Ending Screens.
-17. THE App SHALL give every Button a hit area of at least 44 by 44 pixels and a visible focus indicator.
-18. THE App SHALL give every control an accessible name and every Panel a landmark or heading for assistive technology.
-19. THE exact wording of every Caption, State_Line value and Status variant not listed above is TBD from game design document and lives in the Story_Script.
+1. THE Machine SHALL start the Candle at 22 minutes.
+2. WHEN a Strike is counted, THE Machine SHALL reduce the Candle by 45 s and mark one Tally notch on the current hive.
+3. WHEN a hive has 3 Strikes, THE Machine SHALL mark that hive as left and show GDD §5.5 L33.
+4. WHEN a hive leaves, THE Game SHALL move to the next hive or to Act III if none remain.
+5. WHEN all hives have left, THE Machine SHALL skip to the Swarm ending.
+6. WHEN the Candle reaches zero, THE Machine SHALL end the current beat and select Unrung.
+7. WHILE House_Speaking is shown, THE Machine SHALL pause the current silence-task countdown and SHALL keep the Candle running in real time.
+8. THE Machine SHALL reach exactly one Ending for any sequence of passes and Strikes.
+9. THE Game SHALL count no Strikes during the kitchen clock beat.
 
-### Requirement 16: Pause, Settings and Leave
+### Requirement 13: Gated sounds and the speaking state
 
-**User Story:** As a player, I want to pause, change settings and leave at any time, and to be sure the microphone is off when I leave.
+**User Story:** As a player, I want to see why the house isn't hearing me, so that being ignored never feels like a bug.
 
 #### Acceptance Criteria
 
-1. WHEN the Player activates Pause on a Gameplay_Screen, THE App SHALL show the Pause Screen with the controls Resume, Begin this act again, Settings and Leave.
-2. WHEN the Player presses Esc on a Gameplay_Screen, THE App SHALL show the Pause Screen or start Leave, as assigned by the key binding. The binding of Esc to Pause versus Leave is TBD from game design document.
-3. WHEN the Player activates Resume, THE App SHALL return to the Gameplay_Screen that was current at pause, with the Candle remaining time, the Strike count, the Hive states, the step state and the events collected in the current step equal to their values at pause.
-4. WHILE the Game_Machine is on Pause or Settings, THE Candle SHALL stay at the remaining time it had when Pause was entered.
-5. WHEN the Player activates Begin this act again, THE App SHALL reset the Game_Machine to the act card of the current Act, SHALL restore the Session record to its state at the start of that Act, and SHALL reset the Candle to the value it had at the start of that Act. The Candle value at the start of each Act is TBD from game design document.
-6. THE Settings Screen SHALL offer these five controls: input mode (Mic_Mode or Tap_Mode), recalibrate, jump scares (on or off), master volume and reduced motion.
-7. WHEN the Player leaves the Settings Screen, THE App SHALL return to the Pause Screen.
-8. WHEN the Player activates Leave, THE App SHALL stop the Capture_Pipeline, the Tap_Source and the Synth within 100 ms, and SHALL then show the Left_Screen.
-9. WHEN the Player presses Esc and the key binding assigns Esc to Leave, THE App SHALL stop the Capture_Pipeline, the Tap_Source and the Synth within 100 ms, and SHALL then show the Left_Screen.
-10. IF stopping the Capture_Pipeline, the Tap_Source or the Synth returns a Kit_Error, THEN THE App SHALL still show the Left_Screen, SHALL still attempt to stop the remaining sources, and SHALL show the error code on the Left_Screen.
-11. THE Left_Screen SHALL show the text "You've left the house. The microphone is off."
-12. WHEN the Left_Screen is shown, THE App SHALL hold no open microphone stream, no running Tap_Source and no sounding Synth voice.
-13. WHILE the Game_Machine is on Pause or Settings, THE App SHALL play no House sound and SHALL collect no input.
-14. WHEN the master volume changes, THE App SHALL apply the new value to every sound that starts after the change and to every sound already sounding.
-15. THE master volume control SHALL accept values from 0 to 100 percent. The default value and the step size are TBD from game design document.
-16. THE Left_Screen SHALL offer a control that shows the Title Screen. WHEN the Player activates it, THE App SHALL clear the Session record and the in-memory Player_Note and Player_Name_Pattern.
+1. WHILE a gated sound plays, THE Game SHALL show the "house is speaking" state and SHALL NOT judge input.
+2. THE Input_Layer SHALL route all mic events through `gate.wrap(capture)` and all tap events through `gate.wrap(tap)` with a 250 ms tail.
+3. THE Audio_Layer SHALL keep each Cue that overlaps a listening window at 400 ms or less with gaps of 600 ms or more.
+4. THE Audio_Layer SHALL play the Bed ungated, with no transients and no pitched content above 80 Hz.
+5. WHEN a Cue and its Gate tail end, THE Silence_Judge SHALL resume its countdown.
+6. THE Game SHALL show the StateLine text "The house is speaking." in the muted style while gated.
 
-### Requirement 17: Reduced motion and accessibility
+### Requirement 14: Listener
 
-**User Story:** As a player who is sensitive to motion, I want the game to respect my settings, so that I can play it safely.
+**User Story:** As a developer, I want one collector for knock replies, so that every beat collects input the same way.
 
 #### Acceptance Criteria
 
-1. WHERE Reduced_Motion is set by the system or by the Settings Screen, THE App SHALL replace every flicker, shake, pulse and glow animation with a static change, meaning a single change of state with no interpolation and no repetition.
-2. WHERE Reduced_Motion is set, THE App SHALL show no visual change that repeats faster than 3 times per second.
-3. THE App SHALL show every House sound, Gated_Sound and detected Player input as a Caption in the CaptionBar, so that no information is carried by sound alone.
-4. THE App SHALL give text a contrast ratio of at least 4.5 to 1 against its background, including cream #EDE3CC and muted #BFB091 text on every Scene_Art background and on every Panel.
-5. THE App SHALL draw the Candle's wax height as a visual item and SHALL show the same remaining time as text in the Status.
-6. WHEN the Player changes the reduced motion setting on the Settings Screen, or the system Reduced_Motion setting changes during a Session, THE App SHALL apply the new value to every animation that starts after the change.
-7. WHEN a Session starts, THE App SHALL take the initial reduced motion value from the system Reduced_Motion setting. The App SHALL keep the value for the current page load only and SHALL write it to no storage (Requirement 18).
+1. WHEN a cue's Gate window and tail end, THE Listener SHALL open.
+2. WHILE open, THE Listener SHALL ignore a Knock within 120 ms of the previous accepted Knock.
+3. WHEN 2,000 ms pass after the last accepted Knock, THE Listener SHALL close.
+4. WHEN 10 s pass with no accepted Knock, THE Listener SHALL close.
+5. WHEN the count of accepted Knocks reaches the target count plus 2, THE Listener SHALL close.
+6. THE Listener SHALL take time from event timestamps and a clock parameter and SHALL NOT read `Date.now`, `performance.now` or `AudioContext.currentTime`.
+7. THE Listener SHALL work from a `createReplaySource` stream so tests can run without audio.
 
-### Requirement 18: Offline and storage
+### Requirement 15: Act III notebook
 
-**User Story:** As a player, I want the game to make no network requests and write nothing to my device, so that I can trust it.
-
-#### Acceptance Criteria
-
-1. WHEN the page and its bundled assets (scripts, styles, fonts and Scene_Art) have finished loading, THE App SHALL make zero further network requests of any kind (fetch, XMLHttpRequest, WebSocket, beacon, or resource loads) for the rest of the Session, including while the device is offline.
-2. THE App SHALL serve the fonts IM Fell English SC, IM Fell English and EB Garamond from its own bundled files via `@fontsource` packages and SHALL load no font from a network host.
-3. THE App SHALL write nothing to `localStorage`, `sessionStorage`, `IndexedDB`, cookies or the Cache API. The App SHALL hold Endings_Found, Notebook_Lines, Scare_Choice, the Input_Mode and Session progress in memory only, so that a page reload starts with all of them empty. Whether Endings_Found persists across page loads is TBD from game design document.
-4. THE App SHALL send no audio and no microphone data off the device, and SHALL keep no audio samples and no Recording after the Capture_Pipeline has processed them. All audio processing SHALL happen on the device.
-5. IF a font file fails to load, THEN THE App SHALL render the affected text in the system serif fallback, SHALL make no retry request, and SHALL remain playable with no change to Screen order or Game_Machine state.
-6. The `@fontsource` packages are new dependencies. THE implementation SHALL NOT add them to any `package.json` until the user approves them (workspace rule: do not add a dependency without asking). WHILE the user has not approved the `@fontsource` packages, THE App SHALL render all text in system serif fonts.
-
-### Requirement 19: Verification
-
-**User Story:** As a developer, I want the judges and the machine covered by tests, so that the game works the same on every run.
+**User Story:** As a player, I want to see my own sounds written down with real times, so that I understand what the house has been hearing.
 
 #### Acceptance Criteria
 
-1. THE tests SHALL live in `tests/` at the repository root, SHALL run with Vitest, and SHALL import packages by name (for example `@earworm/core`) and never through relative paths into `packages/`.
-2. THE tests SHALL take time only from a fake clock passed as a parameter, SHALL take input only from the Replay_Source, and SHALL take random values only from a seeded random source. No test SHALL call `Date.now`, `performance.now` or read `AudioContext.currentTime`. Two runs of the same test with the same seed SHALL give identical results.
-3. THE property tests SHALL use fast-check with at least 100 runs in local runs and at least 200 runs in CI runs.
-4. THE tests SHALL cover each Game_Machine path from the Title_Screen to each of the three Endings (Told, Swarm, Unrung) in Tap_Mode. THE tests SHALL cover each of the four Judges (Knock_Judge, Hum_Judge, Silence_Judge, Final_Choice_Judge) with at least one example test that returns an accepting verdict and at least one that returns a rejecting verdict. The threshold values those tests use are TBD from game design document.
-5. THE property tests SHALL cover:
-   1. the Session record round trip (Requirement 13 criterion 8);
-   2. the notebook generator determinism and omission rule (Requirement 9 criteria 4 and 5);
-   3. the Judges' determinism (Requirement 11 criteria 10 and 11);
-   4. the Candle's remaining time being non-increasing in elapsed time (Requirement 12 criterion 7).
-6. THE full list of property tests, fixtures and recorded fixtures is TBD from game design document.
-7. WHEN a Judge or a detector is changed, THE tests SHALL run every recorded fixture in `fixtures/recorded` against the changed code.
-8. IF any recorded fixture fails, THEN THE test run SHALL fail with a non-zero exit code and SHALL report the name of each failing fixture.
-9. WHEN the Manual_Device_Check is performed, THE check SHALL be run once on a real device with a real microphone in Mic_Mode and SHALL record a pass or fail result for each of three cases: a Knock is accepted, a Hum is accepted, and Keep_Still is accepted. No automated test replaces it. (Manual_Device_Check: the manual test described in this criterion.)
+1. WHEN Act III starts, THE Game SHALL show the act card (GDD §5.5 L35, L36) and the Notebook (UI spec §4 screen 26).
+2. WHEN the Notebook builds, THE Game SHALL include each GDD §5.5 L37 line only if the matching event happened, in time order.
+3. THE Notebook SHALL include the name line with the real Knock count, the kitchen clock line, the humming line, the "It wasn't me" line, the "answered your name" line and the closing line, each with its real time.
+4. WHERE tap mode is active, THE Notebook SHALL use the tap wording for the humming line and SHALL NOT name a note.
+5. WHEN the Notebook builds, THE Game SHALL draw the real Name_Pattern dots with real spacing.
+6. WHEN the Notebook finishes, THE Game SHALL show GDD §5.5 L38 to L40 and a Continue button.
+7. IF no recorded event matches a line, THEN THE Game SHALL omit that line.
+8. THE Notebook builder SHALL be a pure function of the session event log and a time-format parameter.
 
-## Open Items
+### Requirement 16: Last hive and final choice
 
-Each item below needs a value or text from the game design document. This requirements document MUST be reconciled with the game design document once the Player supplies it.
+**User Story:** As a player, I want the last choice to be mine, made with my own sounds, so that the ending is a confession.
 
-1. Step 6 EARS requirements: not available. None were invented.
-2. Numeric thresholds: Hum_Hold_Minimum, match threshold, hum duration bounds, required silence time, retry counts, Strike effects, matching tolerance of the Final_Choice_Judge, minimum and maximum note and name lengths.
-3. Script text: every line in the Story_Script, including the Content note, intro lines, Captions, notes and Ending texts.
-4. Knock patterns: Gran's knock, each Hive's pattern, the two Final_Choice rhythms.
-5. Act II structure: Hive order, which Hive leaves and when, the Scare timing, the back door content.
-6. Act III: the dead bell behaviour and the verdict-to-Ending mapping.
-7. Candle rule: the Ending for a burnt-out Candle.
-8. Noisy room prompt: the trigger and the text.
-9. Esc binding: Pause versus Leave.
-10. Endings_Found: whether it persists (it cannot persist across page loads while the App writes nothing to storage).
-11. Scene_Art list and per-Screen assignment.
-12. Gain limits and the list of scare sounds.
-13. The property test list, fixtures and pacing targets.
-14. Dependency approval: the three `@fontsource` packages.
-15. Additional dependencies beyond React and the Kit (Requirement 1 criterion 9).
-16. Settings return target (Requirement 2 criterion 13), Candle value at the start of each Act (Requirement 16 criterion 5), master volume default and step (Requirement 16 criterion 15), fallback when Player_Note or Player_Name_Pattern is absent (Requirement 8 criterion 4), whether the Candle and HUD show on Ending Screens (Requirement 10 criterion 10).
+#### Acceptance Criteria
+
+1. WHEN the last hive screen appears, THE Game SHALL show GDD §5.5 L42 to L45 and accept a knock reply or silence.
+2. WHEN the final reply's best score is >= 0.55 with a margin >= 0.10, THE Final_Judge SHALL select the matching ending.
+3. WHEN the best score matches the Name_Pattern, THE Machine SHALL select Told.
+4. WHEN the best score matches the Gran_Pattern, THE Machine SHALL select Swarm.
+5. IF the final reply is below 0.55 or the margin is below 0.10, THEN THE Game SHALL show "Who?" and let the player try again.
+6. WHEN two unclear tries have occurred, THE Game SHALL show both rhythms as dots (GDD §5.5 L44).
+7. WHEN the first unclear try occurs, THE Game SHALL show the silence option (GDD §5.5 L45) with a visible 20 s countdown.
+8. WHEN the 20 s countdown completes in Keep_Still, THE Machine SHALL select Unrung.
+9. WHILE the silence countdown has not been shown, THE Final_Judge SHALL NOT count silence as a choice.
+10. WHERE the Candle is under 2 minutes at the last hive, THE Game SHALL start the 20 s countdown immediately.
+11. THE Seeded_Plan SHALL choose a Gran_Pattern whose hit count differs from the player's Name_Pattern.
+
+### Requirement 17: Seeded plan
+
+**User Story:** As a player, I want each run to differ slightly, so that a second run is not memorised.
+
+#### Acceptance Criteria
+
+1. WHEN a session starts, THE Game SHALL derive a seed from the session start time passed in as a parameter.
+2. THE Seeded_Plan SHALL choose the Gran_Pattern, the Hive 1 pattern's panning and the clock pan positions from the seed.
+3. THE Seeded_Plan SHALL give the same output for the same seed and Name_Pattern.
+4. THE Seeded_Plan SHALL choose a Gran_Pattern with 4 or 5 hits and a hit count different from the Name_Pattern.
+5. WHEN the Name_Pattern has 4 hits, THE Seeded_Plan SHALL choose a 5-hit Gran_Pattern, and WHEN it has 5 hits, THE Seeded_Plan SHALL choose a 4-hit one.
+6. THE Seeded_Plan SHALL never change the Progression lengths or durations.
+
+### Requirement 18: Endings and after-ending controls
+
+**User Story:** As a player or judge, I want to reach each ending quickly, so that I can see all outcomes.
+
+#### Acceptance Criteria
+
+1. WHEN Told is selected, THE Game SHALL show the Told screen with the lines from GDD §5.5 (Told) and the HUD hidden.
+2. WHEN Swarm is selected, THE Game SHALL show the Swarm screen with the lines from GDD §5.5 (Swarm).
+3. WHEN Unrung is selected, THE Game SHALL show the Unrung screen with the lines from GDD §5.5 (Unrung), play the ticking Cue with its caption and show GDD §5.5 L31 caption text.
+4. WHEN an Ending shows, THE Game SHALL list the endings found this session and "1 still hidden" where an Ending remains unfound.
+5. WHEN an Ending shows, THE Game SHALL show "Return to the last hive", "Begin again", "About the customs" and "Leave" and the forgetting line.
+6. WHEN the player chooses "Return to the last hive", THE Game SHALL restart only the last hive beat with this session's Notebook, hive states, candle and stored data.
+7. WHEN the player chooses "Begin again", THE Game SHALL clear the Name_Pattern, Stored_Note and event log and reseed.
+8. WHEN the player chooses "About the customs", THE Game SHALL show the text from GDD §5.5 and a Back button.
+9. THE Game SHALL keep the "endings found" list in memory only.
+
+### Requirement 19: HUD, captions and pulses
+
+**User Story:** As a player, I want to see and read every sound, so that I can play with low hearing or with sound off.
+
+#### Acceptance Criteria
+
+1. THE Game SHALL show a caption and a pulse for every scheduled sound and every detected input.
+2. THE Game SHALL use the GDD §5.6 caption table for caption text.
+3. THE Game SHALL draw house sounds as hollow rings and the player's sounds as filled dots.
+4. WHILE a gameplay screen is shown, THE Game SHALL show CandleTimer, ActLabel, HiveRow with Tally, StatusLine, CaptionBar, VerbRule and StateLine as laid out in UI spec §3.
+5. THE CandleTimer SHALL show `role="img"` with `aria-label="Candle: {n} minutes left"` and a wax height of 470 × minutes left / 22.
+6. THE StatusLine SHALL show hive counts and candle minutes with `role="status"`.
+7. THE HiveRow SHALL give each hive an `aria-label` of the form "Hive 2: told".
+8. THE Game SHALL set captions to 20 px or larger.
+9. THE Game SHALL scale the 1440 × 810 stage to fit the window with a `#0A0806` letterbox.
+10. THE Game SHALL use the UI spec tokens and fonts, put gold `#C98A3A` only on flame, the player's dots, told skeps, strike slashes and progress fills, and put no text in art.
+11. THE UI SHALL provide one component per UI spec component and one screen per UI spec screen in the tonight cut.
+12. WHEN the user prefers reduced motion, THE Game SHALL replace pulses with an opacity step and freeze the flame.
+13. THE Game SHALL use real buttons with 44 px targets and visible focus.
+
+### Requirement 20: Leave, pause on hidden tab, privacy
+
+**User Story:** As a player, I want to be able to stop everything instantly, so that I stay in control of my microphone.
+
+#### Acceptance Criteria
+
+1. WHEN the player presses Esc or Leave, THE Game SHALL stop capture, tap and synth within 100 ms.
+2. WHEN the player has left, THE Game SHALL show the Left screen (UI spec §4 screen 35) with its text and a button back to the Title.
+3. WHEN the browser tab is hidden, THE Game SHALL pause the Candle, the Listener and all timers.
+4. WHEN the tab is visible again, THE Game SHALL resume from the paused state.
+5. THE Game SHALL make no network requests and SHALL NOT write to any storage API.
+6. THE Game SHALL expose Leave on every screen, including the Title.
+7. THE Game SHALL keep the Name_Pattern, Stored_Note and event log in memory only.
+
+### Requirement 21: Pure judges and properties
+
+**User Story:** As a developer, I want the judges testable in Node, so that fairness is proven rather than hoped for.
+
+#### Acceptance Criteria
+
+1. THE Judges SHALL live in `src/judge/` with no DOM, React or `@earworm/browser` imports.
+2. THE Game SHALL implement P1 (Name vs Gran): for any Name_Pattern of 3 to 6 hits with 150 to 1,200 ms intervals, the Gran_Pattern differs in count, and replaying the name at tempo ×0.7 to ×1.4 with ±40 ms jitter classifies as "self".
+3. THE Game SHALL implement P2 (Silence stability): for any floor in [-70, -35] dBFS and stationary level events within the floor ±4 dB, THE Silence_Judge never breaks, and any gated-through `sound-start` breaks it.
+4. THE Game SHALL implement P3 (Hum octave invariance): `judgeHum(midi + 12k)` equals `judgeHum(midi)`.
+5. THE Game SHALL implement P4 (Tap equivalence): a tap hold of duration d is judged the same as a pitch Mark of d.
+6. THE Game SHALL implement P5 (Seed determinism): the same seed gives the same plan.
+7. THE Game SHALL implement P7 (Always completable): for any sequence of strikes and passes, THE Machine reaches exactly one Ending and never an earlier beat.
+8. THE Game SHALL leave P6 (ramp invariance) out of this cut.
+9. THE property tests SHALL live in `tests/` at the repo root, import packages by name and use fast-check with at least 100 runs locally and 200 in CI.
+10. THE Game SHALL include fixture tests that run the Listener and Judges on recorded kit fixtures through `createReplaySource`: `knock-3-even` accepted against hive 1, `fan` and `quiet-room` pass a 10 s silence, and `door` causes at most one break.
+
+### Requirement 22: Code structure and boundaries
+
+**User Story:** As a developer, I want a fixed layout and package boundaries, so that the code stays testable and checkable.
+
+#### Acceptance Criteria
+
+1. THE Game SHALL keep all its code under `apps/dont-you-go` and import the Kit only by package name.
+2. THE Game SHALL make no change under `packages/`.
+3. THE Game SHALL keep beat data only in `src/progression.ts`.
+4. THE Game SHALL keep all on-screen lines only in `src/story/script.ts`, matching GDD §5.5 word for word.
+5. THE Game SHALL keep the state machine in `src/machine.ts` and the audio code in `src/audio/`.
+6. THE Game SHALL route all playback through Play, which clamps gain to 0.35 times master, or 0.5 times master for scares.
+7. THE Game SHALL treat React as a peer dependency of the Kit and use React 19 in the app.
+8. THE Game SHALL add no dependency without the user's approval.
+9. THE Game SHALL pass `npm run typecheck`, `npm run lint:deps` and `npm test`.
+10. THE Game SHALL keep Game-specific data inside `apps/dont-you-go` and not in `packages/`.
+11. THE Game SHALL use TypeScript strict mode and ESM.
+12. THE Game SHALL ship art as background only in `public/art/`.
+
+### Requirement 23: Delivery order
+
+**User Story:** As the builder, I want a task order that keeps the app running and gives me something playable early, so that I never end a session with a broken build.
+
+#### Acceptance Criteria
+
+1. THE task plan SHALL order tasks so that the app builds and runs after each task.
+2. THE task plan SHALL build a vertical slice first: Title, then Prologue, then Hive 1, then a stub Ending, playable by tap, within the first two hours of work.
+3. THE task plan SHALL keep each task to about 45 minutes or less.
+4. THE task plan SHALL place every [IF TIME] item after all tonight-cut tasks, in the order listed in Requirement 24.
+5. THE task plan SHALL place Judges and their property tests before the screens that call them.
+6. THE task plan SHALL end with deploy-ready checks: `npm test`, `npm run typecheck` and `npm run lint:deps`.
+
+### Requirement 24: [IF TIME] optional items
+
+**User Story:** As the builder, I want optional work listed in priority order, so that I can cut from the bottom without rework.
+
+#### Acceptance Criteria
+
+1. WHERE time allows, THE Game SHALL add the dead bell: an 8 s Keep_Still beat at the bell that cannot fail, with the bell Cue and caption (GDD §5.2a III.2, UI spec §4 screen 27).
+2. WHERE time allows, THE Game SHALL add the hall clock beat with Gran's knock and the note card (GDD §5.5 L18 to L21, UI spec §4 screens 14 and 15).
+3. WHERE time allows, THE Game SHALL add scare 1, three knocks inside the house, with jump-scare on and off variants (GDD §5.10).
+4. WHERE time allows, THE Game SHALL add the Pause screen and the Settings screen (UI spec §4 screens 33 and 34).
+5. WHERE time allows, THE Game SHALL add the noisy-room prompt when the noise floor is above -35 dBFS (GDD §5.8 step 6).
+6. WHERE time allows, THE Game SHALL add a fourth hive that hums before the player and uses no replays (GDD §5.2a II.2 and II.4).
+7. WHERE time allows, THE Game SHALL add the bedroom clock (GDD §5.2a I.2).
+8. THE optional items SHALL NOT change any tonight-cut requirement.

@@ -1,4 +1,15 @@
 export { App } from "./App.js";
-export { Booth } from "./Booth.js";
+export { ConsoleView } from "./ConsoleView.js";
+export { Toolbar } from "./Toolbar.js";
+export { StatusBar } from "./StatusBar.js";
+export { Viewer } from "./Viewer.js";
+export { CaptionStrip } from "./CaptionStrip.js";
 export { Stage } from "./Stage.js";
-export { Timeline } from "./Timeline.js";
+export { TrackRows } from "./TrackRows.js";
+export { Inspector } from "./Inspector.js";
+export { VoiceMenu } from "./VoiceMenu.js";
+export { AddLayerMenu } from "./AddLayerMenu.js";
+export { Dialog, ConfirmDialog } from "./Dialog.js";
+export { StartDialog } from "./StartDialog.js";
+export { InputSetup } from "./InputSetup.js";
+export { ExportDialog } from "./ExportDialog.js";

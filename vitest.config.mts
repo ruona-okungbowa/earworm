@@ -1,6 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+// A fake microphone and an auto-accepted permission prompt, for the real Capture_Pipeline.
+const fakeDeviceArgs = [
+  "--use-fake-device-for-media-stream",
+  "--use-fake-ui-for-media-stream",
+];
+const fakeDeviceTest = "tests/ui/mic-check/fake-device.test.tsx";
 
 // Vitest mutates `instances`, so each project needs its own copy.
 const browser = (args: string[] = []) => ({
@@ -53,11 +60,21 @@ export default defineConfig({
       },
       {
         test: {
+          name: "dont-you-go-logic",
+          include: ["tests/dont-you-go/logic/**/*.test.ts"],
+          provide: { pbtRuns },
+          environment: "node",
+          testTimeout: 60_000,
+        },
+      },
+      {
+        test: {
           name: "browser",
           include: [
             "tests/browser/**/*.test.ts",
             "tests/do-as-i-do/integration/**/*.test.ts",
             "tests/foley-booth/integration/**/*.test.ts",
+            "tests/dont-you-go/integration/**/*.test.ts",
           ],
           provide: { pbtRuns },
           browser: browser(),
@@ -74,13 +91,25 @@ export default defineConfig({
             "tests/ui/**/*.test.{ts,tsx}",
             "tests/do-as-i-do/ui/**/*.test.{ts,tsx}",
             "tests/foley-booth/ui/**/*.test.{ts,tsx}",
+            "tests/dont-you-go/ui/**/*.test.{ts,tsx}",
           ],
+          exclude: [...configDefaults.exclude, fakeDeviceTest],
           provide: { pbtRuns },
-          // A fake microphone and an auto-accepted permission prompt, for the real Capture_Pipeline.
-          browser: browser([
-            "--use-fake-device-for-media-stream",
-            "--use-fake-ui-for-media-stream",
-          ]),
+          browser: browser(fakeDeviceArgs),
+        },
+      },
+      {
+        plugins: [react()],
+        optimizeDeps: { include: ["react", "react-dom", "react-dom/client"] },
+        test: {
+          name: "ui-timing",
+          // Asserts the meter is never >100 ms stale, so it must not share the CPU with other browser files.
+          include: [fakeDeviceTest],
+          provide: { pbtRuns },
+          fileParallelism: false,
+          // Projects in a higher group start only after lower groups finish.
+          sequence: { groupOrder: 1 },
+          browser: browser(fakeDeviceArgs),
         },
       },
     ],
