@@ -50,6 +50,29 @@ module.exports = {
       },
     },
     {
+      name: "dont-you-go-logic-stays-pure",
+      comment:
+        "Don't You Go pure modules run without the browser package, the ui package or React.",
+      severity: "error",
+      from: {
+        path: "^apps/dont-you-go/src/(judge|story|machine|progression|plan|listen|notebook|audio/gain|audio/cues)",
+      },
+      to: {
+        path: [
+          "^packages/(browser|ui)/",
+          "node_modules/(@types/)?(react|react-dom)/",
+        ],
+      },
+    },
+    {
+      name: "dont-you-go-has-no-ui-imports",
+      comment:
+        "Don't You Go runtime, audio, judge and story never import its ui folder.",
+      severity: "error",
+      from: { path: "^apps/dont-you-go/src/(runtime|audio|judge|story)/" },
+      to: { path: "^apps/dont-you-go/src/ui/" },
+    },
+    {
       name: "do-as-i-do-runtime-has-no-ui",
       comment:
         "Do As I Do runtime, logic and story never import its ui folder.",

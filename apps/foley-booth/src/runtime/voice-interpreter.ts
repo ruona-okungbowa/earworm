@@ -1,5 +1,14 @@
-import type { BuiltVoice, VoiceBuilder } from "@earworm/browser";
-import type { FilterSpec, VoiceRecipe } from "../story/index.js";
+import type { BuiltVoice, Synth, VoiceBuilder } from "@earworm/browser";
+import {
+  VOICE_RECIPES,
+  type FilterSpec,
+  type VoiceRecipe,
+} from "../story/index.js";
+
+/** Registers every Foley voice. Used by live playback and the offline export render. */
+export function registerFoleyVoices(synth: Pick<Synth, "registerVoice">): void {
+  for (const r of VOICE_RECIPES) synth.registerVoice(r.name, buildVoice(r));
+}
 
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -45,8 +54,14 @@ export function buildVoice(recipe: VoiceRecipe): VoiceBuilder {
       const env = ctx.createGain();
       const { peak, attackMs, decayMs } = layer.env;
       env.gain.setValueAtTime(0, p.startSec);
-      env.gain.linearRampToValueAtTime(p.gain * peak, p.startSec + attackMs / 1000);
-      env.gain.linearRampToValueAtTime(0, p.startSec + (attackMs + decayMs) / 1000);
+      env.gain.linearRampToValueAtTime(
+        p.gain * peak,
+        p.startSec + attackMs / 1000,
+      );
+      env.gain.linearRampToValueAtTime(
+        0,
+        p.startSec + (attackMs + decayMs) / 1000,
+      );
       let node: AudioNode = src;
       if (layer.filter !== undefined) {
         const f: FilterSpec = layer.filter;

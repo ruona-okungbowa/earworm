@@ -1,0 +1,174 @@
+/* Dialog shell, Export, Rendering and Clear all (task 23.9). Tokens come from console.css. */
+.fb-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* The attribute selector outranks the generic `.console [role="dialog"]` rule in console.css. */
+.fb-scrim > .fb-dialog[role] {
+  position: static;
+  transform: none;
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  background: var(--fb-panel);
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+.fb-scrim > .fb-dialog--raised[role] {
+  background: var(--fb-selected);
+}
+
+.fb-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.fb-dialog p {
+  margin: 0 0 12px;
+  color: var(--fb-muted);
+}
+.fb-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fb-dialog__actions button {
+  padding: 5px 14px;
+}
+.fb-dialog .fb-danger {
+  background: var(--fb-record);
+  border-color: var(--fb-record);
+  color: #151617;
+  font-weight: 600;
+}
+.fb-dialog .fb-primary {
+  background: var(--fb-primary);
+  border-color: var(--fb-primary);
+  color: #151617;
+  font-weight: 600;
+}
+
+/* Export dialog. */
+.fb-export__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.fb-export__head h2 {
+  margin: 0;
+}
+.fb-export__summary {
+  margin: 0;
+  font-size: 11px;
+}
+.fb-export__label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fb-muted);
+}
+.fb-formats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.fb-format {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--fb-raised);
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius);
+  cursor: pointer;
+}
+.fb-format--on {
+  border-color: var(--fb-primary);
+}
+.fb-format__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.fb-format__name {
+  font-weight: 700;
+}
+.fb-format__desc {
+  color: var(--fb-muted);
+}
+.fb-format__type {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: var(--fb-muted);
+}
+.fb-export__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.fb-export__row > .fb-export__label {
+  flex: 0 0 64px;
+}
+.fb-export__row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fb-export__row input[type="text"] {
+  flex: 1;
+  font: inherit;
+  color: var(--fb-text);
+  background: var(--fb-page);
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+  padding: 4px 6px;
+}
+.fb-export__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fb-export__foot span {
+  flex: 1;
+  font-size: 11px;
+  color: var(--fb-muted);
+}
+
+/* Rendering dialog. */
+.fb-render__bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 4px 0 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--fb-raised);
+  overflow: hidden;
+}
+.fb-render__bar::-webkit-progress-bar {
+  background: var(--fb-raised);
+}
+.fb-render__bar::-webkit-progress-value {
+  background: var(--fb-primary);
+}
+.fb-render__bar::-moz-progress-bar {
+  background: var(--fb-primary);
+}
+.fb-render__time {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}

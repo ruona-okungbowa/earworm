@@ -1,0 +1,336 @@
+.dyg-candle {
+  position: absolute;
+  left: 18px;
+  top: 36px;
+  width: 74px;
+  height: 640px;
+  box-sizing: border-box;
+  border: 1px solid var(--gold);
+  box-shadow:
+    inset 0 0 0 3px var(--bg),
+    inset 0 0 0 4px var(--gold);
+  background: rgba(10, 8, 6, 0.6);
+}
+
+.dyg-candle__wax {
+  position: absolute;
+  left: 24px;
+  bottom: 60px;
+  width: 26px;
+  background: var(--parch);
+}
+
+.dyg-candle__flame {
+  position: absolute;
+  left: 50%;
+  width: 14px;
+  height: 26px;
+  margin-left: -7px;
+  margin-bottom: 2px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: var(--gold);
+  box-shadow: 0 0 14px 4px var(--gold);
+}
+
+.dyg-candle__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  text-align: center;
+  font: 17px var(--font-sc);
+  color: var(--muted);
+}
+
+.dyg-status {
+  position: absolute;
+  right: 40px;
+  top: 70px;
+  text-align: right;
+  font: 19px/1.35 var(--font-body);
+}
+
+.dyg-status p {
+  margin: 0;
+}
+
+.dyg-captionbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 670px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dyg-captionbar span {
+  padding: 4px 22px;
+  font: italic 22px var(--font-italic); /* never below 20px (Req 19.8) */
+  background: rgba(10, 8, 6, 0.72);
+  border-radius: 20px;
+}
+
+.dyg-pulses {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dyg-pulse {
+  position: absolute;
+  top: 330px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: dyg-pulse 900ms ease-out forwards;
+}
+
+.dyg-pulse--ring {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--cream);
+  box-shadow:
+    0 0 0 16px rgba(237, 227, 204, 0.18),
+    0 0 18px 4px rgba(201, 138, 58, 0.4);
+}
+
+.dyg-pulse--dot {
+  left: 720px;
+  top: 560px;
+  width: 28px;
+  height: 28px;
+  background: var(--gold);
+  box-shadow: 0 0 14px 4px var(--gold);
+}
+
+@keyframes dyg-pulse {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+}
+
+/* Reduced motion: no scaling, one opacity step (Req 19.12). */
+@media (prefers-reduced-motion: reduce) {
+  .dyg-pulse {
+    animation: dyg-pulse-step 900ms steps(1, end) forwards;
+  }
+
+  @keyframes dyg-pulse-step {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+.dyg-verbrule {
+  position: absolute;
+  left: 340px;
+  top: 716px;
+  width: 760px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font: 18px var(--font-sc);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.dyg-verbrule::before,
+.dyg-verbrule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--gold);
+}
+
+.dyg-verbrule [aria-current="true"] {
+  color: var(--cream);
+  border-bottom: 2px solid var(--gold);
+}
+
+.dyg-stateline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 746px;
+  margin: 0;
+  text-align: center;
+  font: italic 21px var(--font-italic);
+}
+
+.dyg-stateline--gated {
+  color: var(--muted);
+}
+
+.dyg-hearagain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 600px;
+  display: flex;
+  justify-content: center;
+}
+
+.dyg-actlabel {
+  position: absolute;
+  left: 124px;
+  top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 19px var(--font-sc);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.dyg-actlabel hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.dyg-hiverow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+
+.dyg-hiverow__item {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.dyg-skep {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2;
+}
+
+.dyg-skep--told {
+  fill: var(--gold);
+}
+
+.dyg-skep--current {
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.dyg-skep--left {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+  opacity: 0.5;
+}
+
+.dyg-skep--notYet {
+  opacity: 0.55;
+}
+
+.dyg-tally {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dyg-tally__mark {
+  position: relative;
+  width: 2px;
+  height: 18px;
+  background: var(--cream);
+}
+
+.dyg-tally__mark--used::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  width: 14px;
+  height: 2px;
+  background: var(--gold);
+  transform: rotate(-55deg);
+}
+
+.dyg-micmeter {
+  position: absolute;
+  right: 40px;
+  top: 110px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 15px var(--font-sc);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.dyg-micmeter svg {
+  margin-right: 6px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.dyg-micmeter__bar {
+  width: 6px;
+  height: 18px;
+  background: rgba(237, 227, 204, 0.18);
+}
+
+.dyg-micmeter__bar--lit {
+  background: var(--gold);
+}
+
+.dyg-micmeter__label {
+  margin-left: 8px;
+}
+
+.dyg-humring {
+  position: absolute;
+  left: 560px;
+  top: 190px;
+  width: 320px;
+  height: 320px;
+}
+
+.dyg-humring circle {
+  fill: none;
+}
+
+.dyg-humring__track {
+  stroke: rgba(237, 227, 204, 0.18);
+  stroke-width: 12;
+}
+
+.dyg-humring__arc {
+  stroke: var(--gold);
+  stroke-width: 12;
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.dyg-humring__secs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 72px var(--font-sc);
+  color: var(--cream);
+}

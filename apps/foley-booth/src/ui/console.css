@@ -1,0 +1,380 @@
+/* Console shell and design tokens (task 23.1). Palette and sizes come from docs/foley-booth-v2. */
+:root {
+  --fb-page: #151617;
+  --fb-panel: #1e1f22;
+  --fb-raised: #26282c;
+  --fb-selected: #2f3237;
+  --fb-edge: #0b0b0c;
+  --fb-line: #3a3d42;
+  --fb-line-strong: #6e7279;
+  --fb-text: #e8e8e6;
+  --fb-muted: #a3a6ab;
+  --fb-record: #ff5a3c;
+  --fb-primary: #5ba8f5;
+  --fb-radius: 2px;
+}
+
+body {
+  margin: 0;
+  background: var(--fb-page);
+  color: var(--fb-text);
+  font:
+    12px system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+.console {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--fb-page);
+}
+
+.console button {
+  font: inherit;
+  color: var(--fb-text);
+  background: transparent;
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+}
+.console button:disabled {
+  color: var(--fb-muted);
+  opacity: 0.5;
+}
+
+/* Toolbar, 44px. */
+.console [role="toolbar"],
+.console__bar {
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  background: var(--fb-panel);
+  border-bottom: 1px solid var(--fb-edge);
+}
+.console__bar h1 {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fb-muted);
+}
+
+/* ---- Toolbar contents (task 23.2) ---- */
+.fb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fb-tb {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.fb-tb button {
+  position: relative;
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.fb-tb__brand {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.fb-tb__divider {
+  width: 1px;
+  height: 20px;
+  background: var(--fb-line);
+}
+.fb-tb__spacer {
+  flex: 1;
+}
+.fb-tb__scene {
+  position: relative;
+}
+.fb-tb__menu {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  background: var(--fb-selected);
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+}
+.fb-tb__menu button {
+  height: 32px;
+  text-align: left;
+  border: 0;
+}
+.fb-tb__transport {
+  display: flex;
+  gap: 4px;
+}
+.fb-tb__transport button {
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fb-tb button.fb-tb--record {
+  color: var(--fb-record);
+  border-color: var(--fb-record);
+}
+.fb-tb button.fb-tb--on-record {
+  color: var(--fb-page);
+  background: var(--fb-record);
+  border-color: var(--fb-record);
+}
+.fb-tb button.fb-tb--on-primary {
+  color: var(--fb-page);
+  background: var(--fb-primary);
+  border-color: var(--fb-primary);
+}
+.fb-tb button.fb-tb--on-record:disabled,
+.fb-tb button.fb-tb--on-primary:disabled {
+  opacity: 1;
+}
+.fb-tb__time {
+  padding: 2px 10px;
+  background: var(--fb-edge);
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius);
+  font:
+    11px ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--fb-muted);
+  white-space: nowrap;
+}
+.fb-tb__now {
+  font-size: 20px;
+  color: var(--fb-text);
+}
+.fb-tb__time--rec .fb-tb__now {
+  color: var(--fb-record);
+}
+.fb-tb__label {
+  font-size: 11px;
+  color: var(--fb-muted);
+}
+.fb-tb__seg {
+  display: inline-flex;
+}
+.fb-tb__seg button {
+  border-radius: 0;
+}
+.fb-tb__seg button[aria-checked="true"] {
+  background: var(--fb-selected);
+  border-color: var(--fb-primary);
+}
+
+/* Top band, 472px: the viewer flexes, the inspector is 300px to its right. */
+.console__top {
+  flex: 0 0 472px;
+  height: 472px;
+  display: flex;
+  min-height: 0;
+  border-bottom: 1px solid var(--fb-edge);
+}
+.console__top > [aria-label="Viewer"] {
+  flex: 1;
+  min-width: 0;
+  background: var(--fb-edge);
+  overflow: hidden;
+}
+.console__top > [aria-label="Layer inspector"] {
+  flex: 0 0 300px;
+  width: 300px;
+  box-sizing: border-box;
+  overflow: auto;
+  background: var(--fb-panel);
+  border-left: 1px solid var(--fb-edge);
+}
+
+/* Outcome banner (23.8) is 30px and sits between the band and the timeline. */
+.console__banner {
+  flex: 0 0 30px;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--fb-raised);
+  border-bottom: 1px solid var(--fb-edge);
+}
+.console__banner-dot {
+  width: 8px;
+  height: 8px;
+}
+.console__banner button {
+  height: 22px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+/* Timeline fills the rest. */
+.console__timeline {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--fb-page);
+}
+
+/* Status bar, 24px. */
+.console > footer {
+  flex: 0 0 24px;
+  box-sizing: border-box;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  background: var(--fb-panel);
+  border-top: 1px solid var(--fb-edge);
+  font-size: 11px;
+  color: var(--fb-muted);
+}
+
+/* Dialogs sit above the console. */
+.console [role="dialog"],
+.console [role="alertdialog"] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 16px;
+  background: var(--fb-selected);
+  border: 1px solid var(--fb-line-strong);
+  border-radius: var(--fb-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Start dialog backdrop: a static, inert copy of the console region order. */
+.console__ghost-status {
+  flex: 0 0 24px;
+  background: var(--fb-panel);
+  border-top: 1px solid var(--fb-edge);
+}
+
+/* Pointer scope only (23.10): the wrapper adds no box. */
+.console__tapzone {
+  display: contents;
+}
+
+/* Phone recording screen (23.10, PhoneRecording): below 600px during the count-in and a pass. */
+.console--phone {
+  /* The 168px bottom panel (10 + 88 + 8 + 44 + 18) behind Tap and Stop, with a 1px edge on top. */
+  background:
+    linear-gradient(
+      to top,
+      transparent 168px,
+      var(--fb-edge) 168px,
+      var(--fb-edge) 169px,
+      transparent 169px
+    ),
+    linear-gradient(to top, var(--fb-panel) 168px, var(--fb-page) 168px);
+}
+.console--phone > .fb-phone__bar {
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--fb-panel);
+  border-bottom: 1px solid var(--fb-edge);
+}
+.fb-phone__brand {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--fb-muted);
+}
+.fb-phone__time {
+  font:
+    17px ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--fb-record);
+}
+.console--phone .console__top {
+  flex: 0 0 auto;
+  height: auto;
+  border-bottom: 0;
+}
+.console--phone .fb-picture,
+.console--phone .fb-captions {
+  width: 100%;
+}
+.console--phone .fb-captions {
+  height: 36px;
+  font-size: 16px;
+}
+.console--phone .console__timeline {
+  flex: 0 0 auto;
+  overflow: visible;
+  border-top: 1px solid var(--fb-edge);
+}
+.console--phone > footer.fb-phone__status {
+  flex: 0 0 auto;
+  height: auto;
+  padding: 8px 12px;
+  background: transparent;
+  border-top: 0;
+}
+.console--phone .fb-phone__tap,
+.console--phone .fb-phone__stop {
+  box-sizing: border-box;
+  margin: 0 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.console--phone .fb-phone__tap {
+  order: 1;
+  margin-top: auto;
+  margin-bottom: 8px;
+  height: 88px;
+  font-size: 15px;
+  border-color: var(--fb-record);
+  background: rgba(255, 90, 60, 0.08);
+  touch-action: none;
+}
+.console--phone .fb-phone__stop {
+  order: 2;
+  margin-bottom: 18px;
+  height: 44px;
+  font-size: 14px;
+  background: var(--fb-raised);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,90 @@
+/* Restyles the kit MicCheck by its data-testid hooks. Its own text stays as it is. */
+.dyg-panel [data-testid="mic-explanation"],
+.dyg-panel [data-testid="mic-enable"],
+.dyg-panel p:has([data-testid="mic-permission"]) {
+  /* capture is already running (started by "Use microphone"); kit copy about prompting no longer applies */
+  display: none;
+}
+
+.dyg-panel [data-testid="mic-level"] {
+  height: 10px;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  color: var(--gold);
+  background: rgba(10, 8, 6, 0.6);
+}
+
+.dyg-panel [data-testid="mic-level"] > div {
+  height: 100% !important;
+}
+
+.dyg-panel [data-testid="mic-calibrate"],
+.dyg-panel [data-testid="mic-tap-mode"] {
+  min-height: 44px;
+  margin: 0 12px 18px 0;
+  padding: 6px 24px;
+  border: 1px solid var(--line);
+  background: rgba(14, 11, 8, 0.84);
+  color: var(--cream);
+  font: 19px var(--font-sc);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.dyg-panel [data-testid="mic-calibrate"]:focus-visible,
+.dyg-panel [data-testid="mic-tap-mode"]:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 4px;
+}
+
+.dyg-panel [data-testid="mic-calibrate"]:disabled,
+.dyg-panel [data-testid="mic-tap-mode"]:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Kit error code: a quiet line, never an alert look. */
+.dyg-panel [data-testid="mic-error"] {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font: italic 20px var(--font-body, Georgia, serif);
+}
+
+.dyg-micsteps {
+  margin: 0 0 18px;
+  padding: 0 0 0 28px;
+  font-size: 20px;
+}
+
+.dyg-micsteps li {
+  margin-bottom: 12px;
+}
+
+.dyg-micsteps li[data-done="true"]::marker {
+  content: "\2713  ";
+  color: var(--cream);
+}
+
+.dyg-micsteps__cap {
+  display: block;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.dyg-micsteps__offer {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.dyg-heard {
+  margin-left: 14px;
+}
+
+.dyg-heard__dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  vertical-align: middle;
+}

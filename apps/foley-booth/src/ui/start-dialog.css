@@ -1,0 +1,79 @@
+/* Start dialog and input setup (task 23.7). Tokens come from console.css. */
+.fb-start__label {
+  margin: 12px 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fb-muted);
+}
+.fb-dialog h2 {
+  font-size: 20px;
+}
+.fb-start__cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--fb-raised);
+  border: 1px solid var(--fb-line);
+  border-radius: var(--fb-radius);
+}
+.fb-card--dashed {
+  border-style: dashed;
+}
+.fb-card:has(button[aria-pressed="true"]) {
+  border-color: var(--fb-primary);
+}
+.fb-card:focus-within {
+  outline: 2px solid var(--fb-primary);
+}
+/* The whole card is the button; the description sits under the name. */
+.fb-dialog .fb-card button {
+  padding: 0;
+  text-align: left;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+}
+.fb-card button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.fb-card button:focus-visible {
+  outline: none;
+}
+.fb-card span {
+  color: var(--fb-muted);
+}
+.fb-start__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fb-line);
+  font-size: 11px;
+  color: var(--fb-muted);
+}
+.fb-input__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fb-line);
+}
+.fb-input__bar .fb-start__label {
+  margin: 0;
+}
+.fb-input__bar button {
+  margin-left: auto;
+  padding: 4px 10px;
+}

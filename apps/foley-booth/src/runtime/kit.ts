@@ -12,8 +12,7 @@ import {
   type Synth,
   type TapSource,
 } from "@earworm/browser";
-import { VOICE_RECIPES } from "../story/index.js";
-import { buildVoice } from "./voice-interpreter.js";
+import { registerFoleyVoices } from "./voice-interpreter.js";
 
 export interface SetupKit {
   engine: AudioEngine;
@@ -25,7 +24,9 @@ export interface SetupKit {
 }
 
 /** Call from a button press: it creates the AudioContext unless `engine` is given. */
-export function createSetupKit(engine: AudioEngine = createAudioEngine()): SetupKit {
+export function createSetupKit(
+  engine: AudioEngine = createAudioEngine(),
+): SetupKit {
   const store = createCalibrationStore();
   const g = createGate({ hasCalibration: () => store.get() !== null }); // mode stays ignore-synth
   if (!g.ok) throw g.error;
@@ -45,7 +46,7 @@ export function createPlayback(
   pointerTarget: EventTarget,
 ): { synth: Synth; tap: TapSource } {
   const synth = createSynth(kit.engine, { gate: kit.gate });
-  for (const r of VOICE_RECIPES) synth.registerVoice(r.name, buildVoice(r));
+  registerFoleyVoices(synth);
   const tap = createTapSource({
     now: () => kit.engine.now(),
     keyTarget: window,

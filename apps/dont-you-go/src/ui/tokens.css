@@ -1,0 +1,56 @@
+/* docs/ui-spec.md §2. Self-hosted woff2 files in public/fonts/ (supplied by the user); until they exist the Georgia fallback applies. */
+@font-face {
+  font-family: "IM Fell English SC";
+  src: url("/fonts/IMFellEnglishSC-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/EBGaramond-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/IMFellEnglish-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0a0806;
+  --cream: #ede3cc;
+  --muted: #bfb091;
+  --gold: #c98a3a;
+  --line: #a8865a;
+  --ink: #1e1812;
+  --parch: #e3d5b5;
+  --panel: rgba(12, 9, 6, 0.9);
+  --scrim: linear-gradient(to bottom, rgba(10, 8, 6, 0), rgba(10, 8, 6, 0.92));
+
+  --font-sc: "IM Fell English SC", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-italic: "IM Fell English", Georgia, serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: var(--font-body);
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}

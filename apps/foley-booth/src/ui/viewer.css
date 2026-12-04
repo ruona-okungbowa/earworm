@@ -1,0 +1,125 @@
+/* Viewer, picture, captions, count-in and drop panel (task 23.3). Uses the tokens from console.css. */
+.fb-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.fb-picture {
+  position: relative;
+  width: 720px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.fb-picture--over {
+  outline: 2px dashed var(--fb-text);
+  outline-offset: -2px;
+}
+.fb-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.fb-stage__svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.fb-stage__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fb-countin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.fb-countin__step {
+  font:
+    88px/88px ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--fb-text);
+}
+.fb-countin__label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--fb-muted);
+}
+
+/* Caption strip: 40px, directly below the picture. */
+.fb-captions {
+  box-sizing: border-box;
+  width: 720px;
+  max-width: 100%;
+  height: 40px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--fb-text);
+}
+.fb-captions__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fb-captions__bar {
+  width: 3px;
+  height: 14px;
+}
+
+/* Waiting for a video. */
+.fb-drop {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px dashed var(--fb-line-strong);
+  background: #111213;
+  color: var(--fb-muted);
+}
+.fb-drop__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fb-text);
+}
+.fb-drop__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.console .fb-drop__actions button {
+  height: 28px;
+  padding: 0 12px;
+  background: var(--fb-raised);
+  cursor: pointer;
+}
+.console .fb-drop__actions .fb-drop__link {
+  border: 0;
+  background: transparent;
+  color: var(--fb-muted);
+  text-decoration: underline;
+}
